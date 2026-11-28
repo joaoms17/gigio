@@ -5,6 +5,7 @@ import LyricsView from '../../components/LyricsView'
 import AnnotationLayer, { type AnnotationHandle, type AnnTool } from '../../components/AnnotationLayer'
 import { useConfirm } from '../../components/ConfirmDialog'
 import { useToast } from '../../components/Toast'
+import { deleteSongsChunked, deleteFailureMessage } from '../../lib/deleteSongs'
 import { supabase } from '../../lib/supabase'
 // Tamanho da letra no modo ensaio (A− / A+), partilhado com o concerto
 import {
@@ -496,6 +497,23 @@ export default function SongPage() {
   function removeTag(t: string) {
     setTags(prev => prev.filter(x => x !== t))
     scheduleSave()
+  }
+
+  async function deleteThisSong() {
+    if (!song) return
+    const ok = await confirm({
+      title: 'Eliminar música',
+      message: `Eliminar "${song.title}" do repertório? Sai também de todos os concertos onde está. Não dá para desfazer.`,
+      confirmLabel: 'Eliminar',
+      danger: true,
+    })
+    if (!ok) return
+    const res = await deleteSongsChunked([song.id])
+    const fail = deleteFailureMessage(res)
+    if (fail) { toast(fail, { type: 'error' }); return }
+    isDirtyRef.current = false
+    toast('Música eliminada.', { type: 'success' })
+    navigate(backPath(), { replace: true })
   }
 
   function backPath() {
@@ -1147,6 +1165,10 @@ export default function SongPage() {
                 )}
               </div>
             </div>
+            {/* Apagar esta música (também sai dos concertos onde está) */}
+            <button type="button" className={styles.deleteSongBtn} onClick={deleteThisSong}>
+              <IconTrash /> Eliminar música
+            </button>
           </div>
         )}
       </div>
