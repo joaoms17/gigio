@@ -28,8 +28,8 @@ const LIGHT: Palette = {
   ink3: '#686760',       // --text3
   hair: '#DAD9D3',       // --border
   hair2: '#BDBCB4',      // --border2
-  accent: '#FF5B14',     // --accent
-  accentText: '#B83B0B', // --accent-text
+  accent: '#FF2E7E',     // --accent
+  accentText: '#C4135A', // --accent-text
   onAccent: '#111111',
 }
 
@@ -41,8 +41,8 @@ const DARK: Palette = {
   ink3: '#8E8D86',
   hair: '#2A2A2E',
   hair2: '#3D3D43',
-  accent: '#FF6A26',
-  accentText: '#FF8A52',
+  accent: '#FF4D94',
+  accentText: '#FF7AAE',
   onAccent: '#111111',
 }
 

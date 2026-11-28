@@ -15,8 +15,8 @@ import { DEFAULT_CONCERT_THEME, normalizeConcertTheme } from '../../lib/concertT
 
 /* Paletas do modo palco (v2): pretos de palco + tintas de sinal */
 const BG_SWATCHES = ['#0B0B0C', '#000000', '#17171A', '#0E1520', '#1A110B']
-const ACTIVE_SWATCHES = ['#F2F1EC', '#FF6A26', '#FFC24B', '#3DDC97', '#4CC9F0']
-const ACCENT_SWATCHES = ['#FF6A26', '#FFC24B', '#3DDC97', '#4CC9F0', '#F2F1EC']
+const ACTIVE_SWATCHES = ['#F2F1EC', '#FF4D94', '#FFC24B', '#3DDC97', '#4CC9F0']
+const ACCENT_SWATCHES = ['#FF4D94', '#FFC24B', '#3DDC97', '#4CC9F0', '#F2F1EC']
 
 const SWATCH_NAMES: Record<string, string> = {
   '#0b0b0c': 'Preto de palco',
@@ -25,7 +25,7 @@ const SWATCH_NAMES: Record<string, string> = {
   '#0e1520': 'Azul noite',
   '#1a110b': 'Castanho escuro',
   '#f2f1ec': 'Branco',
-  '#ff6a26': 'Laranja',
+  '#ff4d94': 'Rosa',
   '#ffc24b': 'Âmbar',
   '#3ddc97': 'Verde',
   '#4cc9f0': 'Ciano',
