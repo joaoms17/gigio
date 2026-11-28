@@ -1364,3 +1364,21 @@
   .syncLabel { display: none; }
   .tools .secondaryBtn { width: var(--btn); padding: 0; }
 }
+
+/* Eliminar música — no fim dos Detalhes, discreto mas encontrável */
+.deleteSongBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 28px 0 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--border2);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--danger, #DC2626);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.deleteSongBtn:hover, .deleteSongBtn:active { background: var(--surface-3); }
