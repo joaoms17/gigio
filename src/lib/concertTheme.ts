@@ -2,7 +2,7 @@ import type { ConcertTheme } from '../types'
 
 // Defaults v2 do palco (o concert_theme guardado do utilizador continua a mandar)
 export const DEFAULT_CONCERT_THEME: ConcertTheme = {
-  bg: '#0B0B0C', active_color: '#F2F1EC', accent_color: '#FF6A26', font_size: 32, line_height: 1.6,
+  bg: '#0B0B0C', active_color: '#F2F1EC', accent_color: '#FF4D94', font_size: 32, line_height: 1.6,
   // A letra aparece como foi escrita (o editor e o PDF também alinham à esquerda)
   align: 'left',
 }
@@ -10,7 +10,7 @@ export const DEFAULT_CONCERT_THEME: ConcertTheme = {
 // Cores de marca da v1 (rosa/roxo). O default da BD (profiles.concert_theme)
 // ainda é o tema v1 — sem isto, quem nunca mexeu nas definições subia ao
 // palco com contador, rótulos e play cor-de-rosa.
-const LEGACY_ACCENTS = ['#ff4d6d', '#7c3aed']
+const LEGACY_ACCENTS = ['#ff6a26', '#ff4d6d', '#7c3aed']
 const LEGACY_BG = '#0d0d0d'
 const LEGACY_INK = '#ffffff'
 

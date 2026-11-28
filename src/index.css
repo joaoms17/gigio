@@ -5,12 +5,12 @@
 ═══════════════════════════════════════════════════════════════ */
 :root {
   /* ── Acento único (sinal) ── */
-  --accent: #FF5B14;            /* preenchimentos: botões primários, indicadores, "ao vivo" */
-  --accent-hover: #FF7433;
+  --accent: #FF2E7E;            /* preenchimentos: botões primários, indicadores, "ao vivo" */
+  --accent-hover: #FF5297;
   --on-accent: #111111;         /* texto SOBRE o acento — nunca branco */
-  --accent-text: #B83B0B;       /* acento como TEXTO sobre superfícies claras (≥4.5:1) */
-  --accent-soft: rgba(255, 91, 20, 0.12);
-  --ring: rgba(255, 91, 20, 0.35);
+  --accent-text: #C4135A;       /* acento como TEXTO sobre superfícies claras (≥4.5:1) */
+  --accent-soft: rgba(255, 46, 126, 0.12);
+  --ring: rgba(255, 46, 126, 0.35);
 
   /* ── Superfícies ── */
   --bg: #ECEBE6;                /* alumínio: fundo da app */
@@ -91,12 +91,12 @@
 }
 
 [data-theme="dark"] {
-  --accent: #FF6A26;
-  --accent-hover: #FF8448;
+  --accent: #FF4D94;
+  --accent-hover: #FF6FA9;
   --on-accent: #111111;
-  --accent-text: #FF8A52;       /* ≥4.5:1 sobre --surface escuro */
-  --accent-soft: rgba(255, 106, 38, 0.14);
-  --ring: rgba(255, 106, 38, 0.40);
+  --accent-text: #FF7AAE;       /* ≥4.5:1 sobre --surface escuro */
+  --accent-soft: rgba(255, 77, 148, 0.14);
+  --ring: rgba(255, 77, 148, 0.40);
 
   --bg: #0B0B0C;
   --surface: #151517;
