@@ -8,6 +8,7 @@
      tom/notas do concerto).
 ═══════════════════════════════════════════════════════════════ */
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { confirmManyNewSongs } from './import/confirmManyNewSongs'
 import { supabase } from '../lib/supabase'
 import { useToast } from './Toast'
 import { useConfirm } from './ConfirmDialog'
@@ -120,6 +121,7 @@ export default function SetlistImportModal({ setlistId, projectId, currentPositi
 
   async function handleAdd() {
     if (total === 0 || working || inFlight.current || !existingSet) return
+    if (!(await confirmManyNewSongs(confirm, importer.counts.total - importer.counts.library))) return
     if (effectiveMode === 'replace') {
       const ok = await confirm({
         title: 'Substituir o alinhamento?',

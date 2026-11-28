@@ -16,6 +16,7 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import Breadcrumbs from '../../components/Breadcrumbs'
 import { useToast } from '../../components/Toast'
 import { useConfirm } from '../../components/ConfirmDialog'
+import { confirmManyNewSongs } from '../../components/import/confirmManyNewSongs'
 import SetlistImportModal from '../../components/SetlistImportModal'
 import { useAuth } from '../../hooks/useAuth'
 import { supabase } from '../../lib/supabase'
@@ -686,6 +687,7 @@ export default function NewConcertPage() {
     const title = nameValue.trim() || suggestedName
     const imp = activeImp
     const withSongs = !!imp && mode !== 'empty' && imp.rows.length > 0
+    if (withSongs && imp && !(await confirmManyNewSongs(confirm, imp.counts.total - imp.counts.library))) return
     creatingRef.current = true
     setCreating(true)
     setStage('setlist')
