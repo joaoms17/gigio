@@ -172,6 +172,11 @@ export interface SetlistImporter {
   reset(): void
 }
 
+/** Mais do que isto de músicas novas numa importação é quase sempre um engano */
+export const MAX_NEW_SONGS = 150
+/** A partir daqui pede-se confirmação antes de criar */
+export const CONFIRM_NEW_SONGS = 30
+
 const LIB_COLUMNS = 'id, title, artist, has_sync, performance_key, original_key, project_id, owner_id'
 const RESOLVE_WAIT_MS = 20000
 const LIBRARY_WAIT_MS = 15000
@@ -851,6 +856,11 @@ export function useSetlistImport({ projectId, ready = true, autoResolve = true }
       if (disposedRef.current) throw abortError()
       if (ctrl.signal.aborted) throw new ImportError('aborted', cancelSummary([]))
       const current = rowsRef.current
+      // Travão: uma letra lida como lista criava centenas de "músicas" (uma por linha)
+      const newSongs = current.filter(r => r.choice?.kind !== 'library' && !r.songId).length
+      if (newSongs > MAX_NEW_SONGS) {
+        throw new ImportError('unsupported', `Isto ia criar ${newSongs} músicas novas de uma vez — parece uma letra e não uma lista. Escolhe "Cada página é uma música" ou revê a lista (máximo ${MAX_NEW_SONGS}).`)
+      }
       const owner = { ownerId: userId, projectId: projectId ?? null }
       const items = await commitRows(current, owner, { onProgress: setCommitProgress, signal: ctrl.signal })
       // Cada linha guarda a sua música (repetir não duplica) e o projeto onde foi criada — só se a
