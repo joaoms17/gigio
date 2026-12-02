@@ -621,11 +621,20 @@ export default function SetlistPage() {
     columnsCleanup.current?.()
     columnsCleanup.current = null
     if (!el) return
-    const mq = window.matchMedia('(min-width: 1024px)')
+    const mq = window.matchMedia('(min-width: 768px)')
     const update = () => {
-      if (!mq.matches) { el.style.removeProperty('--cols-top'); return }
-      const top = el.getBoundingClientRect().top + (document.scrollingElement?.scrollTop ?? 0)
+      if (!mq.matches) { el.style.removeProperty('--cols-top'); el.style.removeProperty('--cols-tail'); return }
+      const r = el.getBoundingClientRect()
+      const top = r.top + (document.scrollingElement?.scrollTop ?? 0)
       el.style.setProperty('--cols-top', `${Math.round(top)}px`)
+      // O que vem depois das colunas (ex.: "Apagar este concerto") também
+      // tem de caber no ecrã — senão a página rola e o cabeçalho foge
+      const page = el.parentElement
+      if (page) {
+        const cs = getComputedStyle(page)
+        const tail = page.getBoundingClientRect().bottom - r.bottom + parseFloat(cs.marginBottom || '0')
+        el.style.setProperty('--cols-tail', `${Math.max(0, Math.ceil(tail) + 1)}px`)
+      }
     }
     update()
     const ro = new ResizeObserver(update)
