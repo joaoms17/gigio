@@ -210,7 +210,7 @@ function PreviewLyrics({ text: formatted }: { text: string }) {
         if (t === '') return <div key={i} className={styles.previewBreak} />
         return (
           <div key={i} className={styles.previewLine}>
-            {fmt[i].some(sg => sg.color || sg.hl)
+            {fmt[i].some(sg => sg.color || sg.hl || sg.u)
               ? fmt[i].map((sg, k) => {
                   const st = segmentStyle(sg, tone)
                   return st ? <span key={k} style={{ ...st, borderRadius: 3 }}>{sg.text}</span> : sg.text

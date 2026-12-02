@@ -128,7 +128,7 @@ export default function LyricsView({ lyrics: formatted, activeLine, accent, font
             // texto e desalinhava os traços das anotações desenhados por cima
             className={active ? `${styles.line} ${styles.lineActive}` : styles.line}
           >
-            {fmt && fmt[i].some(sg => sg.color || sg.hl)
+            {fmt && fmt[i].some(sg => sg.color || sg.hl || sg.u)
               ? fmt[i].map((sg, k) => {
                   const st = segmentStyle(sg, toneUsed, hlAlpha)
                   return st ? <span key={k} className={styles.fmt} style={st}>{sg.text}</span> : sg.text

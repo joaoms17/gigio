@@ -131,11 +131,12 @@ export function parseStageLines(formatted: string | null | undefined): StageLine
     for (let k = from; k < to; k++) {
       const c = doc.color[k] ?? null
       const h = doc.hl[k] ?? null
+      const u = !!doc.u?.[k]
       const last = segs[segs.length - 1]
-      if (last && last.color === c && last.hl === h) last.text += doc.text[k]
-      else segs.push({ text: doc.text[k], color: c, hl: h })
+      if (last && last.color === c && last.hl === h && !!last.u === u) last.text += doc.text[k]
+      else segs.push({ text: doc.text[k], color: c, hl: h, u })
     }
-    return segs.some(sg => sg.color || sg.hl) ? segs : undefined
+    return segs.some(sg => sg.color || sg.hl || sg.u) ? segs : undefined
   }
   let start = 0
   let end = raw.length
