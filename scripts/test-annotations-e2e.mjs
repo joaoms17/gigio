@@ -1682,7 +1682,10 @@ try {
   /** Escolhe uma ferramenta, cor ou espessura na fita e confirma que ficou escolhida (aria-pressed) */
   const choose = async (page, label) => {
     await tap(page, label)
-    ok((await pressedOf(page, [label]))[label] === 'true', `fita: ${label} escolhido`)
+    // O toque do CDP às vezes não gera o click (ver tap): um segundo toque, como faria a pessoa
+    if ((await pressedOf(page, [label]))[label] !== 'true') await tap(page, label)
+    const pr = (await pressedOf(page, [label]))[label]
+    ok(pr === 'true', `fita: ${label} escolhido`)
   }
   const pressedOf = (page, labels) => page.evaluate(ls => Object.fromEntries(ls.map(l => [l, document.querySelector(`button[aria-label="${l}"]`)?.getAttribute('aria-pressed') ?? null])), labels)
   const toTop = (page, sel) => page.evaluate(sel => { const el = document.querySelector(sel); if (el) el.scrollTop = 0 }, sel)
