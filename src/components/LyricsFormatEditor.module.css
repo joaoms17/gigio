@@ -187,3 +187,29 @@
   .textSwatch { width: 28px; height: 28px; font-size: 20px; }
   .hlSwatch { width: 30px; height: 15px; }
 }
+
+/* Cor da escrita: um "A" na cor + barra por baixo; alvo de 44px */
+.textBtn {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.textA { font-size: 20px; font-weight: 800; line-height: 1; }
+.textBar { width: 22px; height: 4px; border-radius: 2px; }
+.textBtn.btnOn { background: var(--surface-3); border-color: var(--border2); }
+@media (hover: hover) { .textBtn:hover { background: var(--surface-2); } }
+@media (max-width: 640px) {
+  .group { flex-wrap: wrap; }
+  .textBtn { width: 38px; }
+}

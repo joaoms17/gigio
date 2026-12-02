@@ -1,10 +1,12 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
-  FORMAT_COLOR_IDS, FORMAT_COLOR_LABELS, HIGHLIGHT_COLORS, TEXT_COLORS_DARK, TEXT_COLORS_LIGHT,
-  applyFormat, clearFormat, docLines, editFormattedText, formatAt, parseLyricsFormat, segmentStyle,
-  serializeLyricsFormat, type FormatColor, type FormatKind, type FormattedDoc,
+  FORMAT_COLOR_IDS, FORMAT_COLOR_LABELS, TEXT_COLORS_DARK, TEXT_COLORS_LIGHT,
+  docLines, editFormattedText, parseLyricsFormat, segmentStyle,
+  serializeLyricsFormat, type FormatColor, type FormattedDoc,
 } from '../lib/lyricsFormat'
 import styles from './LyricsFormatEditor.module.css'
+
+const INK_KEY = 'gigio-lyrics-ink'
 
 /**
  * Editor da letra com cor do texto e marcador (modo Editar).
@@ -28,8 +30,34 @@ export default function LyricsFormatEditor({ value, onChange, placeholder, ariaL
     docRef.current = { raw: value, doc: parseLyricsFormat(value) }
   }
   const doc = docRef.current.doc
-  const [sel, setSel] = useState<[number, number]>([0, 0])
+  const [, setSel] = useState<[number, number]>([0, 0])
   const selRef = useRef<[number, number]>([0, 0])
+  // Cor com que se escreve (null = a cor normal da letra); lembrada no aparelho
+  const [ink, setInk] = useState<FormatColor | null>(() => {
+    try { const v = localStorage.getItem(INK_KEY); return v && (FORMAT_COLOR_IDS as readonly string[]).includes(v) ? v as FormatColor : null } catch { return null }
+  })
+  const chooseInk = (c: FormatColor | null) => {
+    setInk(c)
+    try { c ? localStorage.setItem(INK_KEY, c) : localStorage.removeItem(INK_KEY) } catch { /* sem storage */ }
+    requestAnimationFrame(() => { const ta = taRef.current; if (ta && document.activeElement !== ta) ta.focus({ preventScroll: true }) })
+  }
+  // Desfazer: versões anteriores (a escrita seguida conta como um passo)
+  const [history, setHistory] = useState<string[]>([])
+  const lastPushRef = useRef(0)
+  const pushHistory = (raw: string, coalesce: boolean) => {
+    const now = Date.now()
+    if (coalesce && now - lastPushRef.current < 800) { lastPushRef.current = now; return }
+    lastPushRef.current = now
+    setHistory(h => (h[h.length - 1] === raw ? h : h.concat(raw).slice(-100)))
+  }
+  const undo = () => {
+    if (history.length === 0) return
+    const prev = history[history.length - 1]
+    setHistory(h => h.slice(0, -1))
+    lastPushRef.current = 0
+    docRef.current = { raw: prev, doc: parseLyricsFormat(prev) }
+    onChange(prev)
+  }
   const [dark, setDark] = useState(() => document.documentElement.dataset.theme === 'dark')
 
   // Tema muda (Definições / sistema) → tinta certa no espelho
@@ -39,7 +67,8 @@ export default function LyricsFormatEditor({ value, onChange, placeholder, ariaL
     return () => mo.disconnect()
   }, [])
 
-  const commit = (next: FormattedDoc) => {
+  const commit = (next: FormattedDoc, coalesce = false) => {
+    pushHistory(docRef.current?.raw ?? value, coalesce)
     const raw = serializeLyricsFormat(next)
     docRef.current = { raw, doc: next }
     onChange(raw)
@@ -79,98 +108,50 @@ export default function LyricsFormatEditor({ value, onChange, placeholder, ariaL
 
   const tone = dark ? 'dark' : 'light'
   const lines = useMemo(() => docLines(doc), [doc])
-  const hasSel = sel[1] > sel[0]
-  const curC = hasSel ? formatAt(doc, sel[0], sel[1], 'c') : null
-  const curH = hasSel ? formatAt(doc, sel[0], sel[1], 'h') : null
 
-  const apply = (fn: (d: FormattedDoc, a: number, b: number) => FormattedDoc) => {
-    const [a, b] = selRef.current
-    if (b <= a) return
-    commit(fn(doc, a, b))
-    // A seleção fica (para trocar de cor logo a seguir)
-    requestAnimationFrame(() => {
-      const ta = taRef.current
-      if (!ta) return
-      if (document.activeElement !== ta) ta.focus({ preventScroll: true })
-      ta.setSelectionRange(a, b)
-      readSel()
-    })
-  }
-  const pick = (kind: FormatKind, c: FormatColor) => apply((d, a, b) => {
-    const now = formatAt(d, a, b, kind)
-    return applyFormat(d, a, b, kind, now === c ? null : c) // a mesma cor outra vez: tira
-  })
   // Não roubar o foco nem a seleção à textarea (toque no iPad)
   const keep = (e: { preventDefault(): void }) => e.preventDefault()
   const textPal = dark ? TEXT_COLORS_DARK : TEXT_COLORS_LIGHT
 
   return (
     <div className={styles.root}>
-      <div className={styles.strip} role="toolbar" aria-label="Formatação da letra">
-        <div className={styles.group} role="group" aria-label="Cor do texto">
-          <span className={styles.groupLabel} aria-hidden="true">Texto</span>
-          {FORMAT_COLOR_IDS.map(id => {
-            const on = curC === id
-            const name = `Cor do texto ${FORMAT_COLOR_LABELS[id].toLowerCase()}`
+      <div className={styles.strip} role="toolbar" aria-label="Cor da escrita">
+        <div className={styles.group} role="group" aria-label="Cor com que escreves">
+          <span className={styles.groupLabel} aria-hidden="true">Escrever a</span>
+          {([null, ...FORMAT_COLOR_IDS] as (FormatColor | null)[]).map(id => {
+            const name = id ? FORMAT_COLOR_LABELS[id] : (dark ? 'Branco' : 'Preto')
+            const on = ink === id
             return (
               <button
-                key={id}
+                key={id ?? 'default'}
                 type="button"
-                className={`${styles.swatchBtn} ${on ? styles.swatchOn : ''}`}
+                className={`${styles.textBtn} ${on ? styles.btnOn : ''}`}
                 onPointerDown={keep}
-                onMouseDown={keep}
-                onClick={() => pick('c', id)}
-                disabled={!hasSel}
-                aria-label={name}
+                onClick={() => chooseInk(id)}
                 aria-pressed={on}
+                aria-label={`Escrever a ${name.toLowerCase()}`}
                 title={name}
               >
-                <span className={styles.textSwatch} style={{ color: textPal[id] }}>A</span>
+                <span className={styles.textA} style={{ color: id ? textPal[id] : 'var(--text)' }}>A</span>
+                <span className={styles.textBar} style={{ background: id ? textPal[id] : 'var(--text)' }} />
               </button>
             )
           })}
         </div>
-        <div className={styles.group} role="group" aria-label="Marcador">
-          <span className={styles.groupLabel} aria-hidden="true">Marcador</span>
-          {FORMAT_COLOR_IDS.map(id => {
-            const on = curH === id
-            const name = `Marcador ${FORMAT_COLOR_LABELS[id].toLowerCase()}`
-            return (
-              <button
-                key={id}
-                type="button"
-                className={`${styles.swatchBtn} ${on ? styles.swatchOn : ''}`}
-                onPointerDown={keep}
-                onMouseDown={keep}
-                onClick={() => pick('h', id)}
-                disabled={!hasSel}
-                aria-label={name}
-                aria-pressed={on}
-                title={name}
-              >
-                <span className={styles.hlSwatch} style={{ backgroundColor: HIGHLIGHT_COLORS[id] }} />
-              </button>
-            )
-          })}
-        </div>
-        <div className={styles.group}>
+        <div className={`${styles.group} ${styles.groupEnd}`}>
           <button
             type="button"
             className={styles.clearBtn}
             onPointerDown={keep}
-            onMouseDown={keep}
-            onClick={() => apply(clearFormat)}
-            disabled={!hasSel || (!curC && !curH && !rangeHasFormat(doc, sel[0], sel[1]))}
-            aria-label="Limpar formatação"
-            title="Limpar formatação"
+            onClick={undo}
+            disabled={history.length === 0}
+            aria-label="Desfazer"
+            title="Desfazer"
           >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M4 7V4h16v3" /><path d="M9 20h6" /><path d="M12 4v16" /><path d="M3 3l18 18" />
-            </svg>
-            <span>Limpar</span>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5" /><path d="M4 9h11a5 5 0 0 1 0 10h-3" /></svg>
+            <span>Desfazer</span>
           </button>
         </div>
-        {!hasSel && <span className={styles.hint}>Seleciona texto e escolhe uma cor</span>}
       </div>
 
       <div className={styles.field}>
@@ -188,7 +169,7 @@ export default function LyricsFormatEditor({ value, onChange, placeholder, ariaL
           ref={taRef}
           className={`${styles.text} ${styles.input}`}
           value={doc.text}
-          onChange={e => { commit(editFormattedText(doc, e.target.value)); readSel() }}
+          onChange={e => { commit(editFormattedText(doc, e.target.value, ink), true); readSel() }}
           onSelect={readSel}
           onKeyUp={readSel}
           onPointerUp={readSel}
@@ -203,7 +184,7 @@ export default function LyricsFormatEditor({ value, onChange, placeholder, ariaL
             const b = ta.selectionEnd ?? 0
             const ins = t.replace(/\r\n?/g, '\n')
             const next = doc.text.slice(0, a) + ins + doc.text.slice(b)
-            commit(editFormattedText(doc, next))
+            commit(editFormattedText(doc, next, ink))
             requestAnimationFrame(() => { ta.setSelectionRange(a + ins.length, a + ins.length); readSel() })
           }}
           placeholder={placeholder}
@@ -215,7 +196,3 @@ export default function LyricsFormatEditor({ value, onChange, placeholder, ariaL
   )
 }
 
-function rangeHasFormat(doc: FormattedDoc, a: number, b: number): boolean {
-  for (let i = a; i < b; i++) if (doc.color[i] || doc.hl[i]) return true
-  return false
-}
