@@ -172,7 +172,7 @@ export function formatAt(doc: FormattedDoc, start: number, end: number, kind: Fo
  * linha) — escrever dentro / no fim de uma palavra colorida continua a cor.
  * Colar entra como texto e herda da mesma forma.
  */
-export function editFormattedText(doc: FormattedDoc, next: string): FormattedDoc {
+export function editFormattedText(doc: FormattedDoc, next: string, ink?: FormatColor | null): FormattedDoc {
   const prev = doc.text
   if (prev === next) return doc
   let p = 0
@@ -182,8 +182,10 @@ export function editFormattedText(doc: FormattedDoc, next: string): FormattedDoc
   while (s < max - p && prev[prev.length - 1 - s] === next[next.length - 1 - s]) s++
   const insLen = next.length - p - s
   const inheritFrom = p > 0 && prev[p - 1] !== '\n' ? p - 1 : -1
-  const ic = inheritFrom >= 0 ? doc.color[inheritFrom] : null
-  const ih = inheritFrom >= 0 ? doc.hl[inheritFrom] : null
+  // Com `ink` (a cor escolhida para escrever, null = a normal) o texto novo
+  // leva essa cor e nenhum marcador; sem `ink`, herda do carácter anterior
+  const ic = ink !== undefined ? ink : inheritFrom >= 0 ? doc.color[inheritFrom] : null
+  const ih = ink !== undefined ? null : inheritFrom >= 0 ? doc.hl[inheritFrom] : null
   const mid = (v: FormatColor | null) => {
     const out: (FormatColor | null)[] = []
     for (let i = 0; i < insLen; i++) out.push(next[p + i] === '\n' ? null : v)
