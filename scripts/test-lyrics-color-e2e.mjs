@@ -69,7 +69,7 @@ for (const theme of ['light', 'dark']) {
     await page.locator(`button[aria-label="Escrever a ${theme === 'dark' ? 'branco' : 'preto'}"]`)[tap]()
     await caretAfter('Guardo as chaves')
     await page.keyboard.type(' todas')
-    ok(await page.locator('button[aria-label^="Marcador"]').count() === 0, `${theme}/${vname}: sem marcador no Editar`)
+    ok(await page.locator('button[aria-label^="Marcador "]').count() === 0, `${theme}/${vname}: sem cores do marcador no Texto`)
     // Desfazer tira o último passo (" todas")
     await page.waitForTimeout(900)
     await page.locator('button[aria-label="Escrever a verde"]')[tap]()
@@ -94,7 +94,7 @@ for (const theme of ['light', 'dark']) {
     saved = raw
 
     // Ensaio: LyricsView colorido, texto da linha = limpo
-    await page.click('button[aria-label="Modo ensaio"], button:has-text("Ensaio")').catch(() => {})
+    await page.locator('button[aria-label="Caneta"]').click()
     await page.waitForTimeout(400)
     const ln = await page.evaluate(() => { const el = document.querySelector('[class*="previewInner"] [data-ln="1"]'); return el ? [el.textContent, el.querySelectorAll('span').length] : null })
     ok(ln && ln[0] === 'Acordo cedo zinho com o rio a passar' && ln[1] >= 1, `${theme}/${vname}: Ensaio desenha a cor, texto limpo`, ln)

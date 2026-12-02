@@ -599,7 +599,7 @@ function shapes(S) {
  */
 async function openEnsaio(page, { song = SONG_ID, wait = true, withText = true, base = BASE } = {}) {
   await page.goto(`${base}/songs/${song}`, { waitUntil: wait ? 'networkidle' : 'domcontentloaded' })
-  await page.click('button[title="Ensaio: ler e anotar a letra"]')
+  await page.click('button[aria-label="Caneta"]')
   if (withText) await page.waitForSelector(`${ENSAIO} [data-ln]`)
   await page.waitForSelector(`${ENSAIO} svg`)
   if (wait) await settle(page, ENSAIO)
@@ -2160,7 +2160,7 @@ try {
   ok(await waitMarker(H9.page, ENSAIO, recsH.length), 'H9: destaques no Ensaio antes de editar')
   await H9.page.click('button[title="Editar o texto da letra"]')
   await H9.page.fill('textarea[aria-label="Letra"]', EDITED)
-  await H9.page.click('button[title="Ensaio: ler e anotar a letra"]')
+  await H9.page.click('button[aria-label="Caneta"]')
   await H9.page.waitForSelector(`${ENSAIO} [data-ln="13"]`)
   const renum = await H9.page.waitForFunction(([k, t]) => JSON.parse(localStorage.getItem(k) ?? 'null')?.lines?.['2'] === t,
     [HL9_KEY, ED_LINES[2]], { timeout: 5000 }).then(() => true, () => false)
