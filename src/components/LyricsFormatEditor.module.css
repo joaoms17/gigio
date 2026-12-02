@@ -15,11 +15,8 @@
   padding: 6px 12px;
   border-bottom: 1px solid var(--border);
   background: var(--surface);
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: none;
+  flex-wrap: wrap;
 }
-.strip::-webkit-scrollbar { display: none; }
 
 .group {
   display: flex;
@@ -114,6 +111,13 @@
   color: var(--text3);
   white-space: nowrap;
   flex-shrink: 0;
+}
+
+/* Telemóvel: cada grupo numa fila, sem a dica */
+@media (max-width: 767px) {
+  .group + .group { padding-left: 0; border-left: none; }
+  .groupLabel { min-width: 64px; }
+  .hint { display: none; }
 }
 
 @media (hover: hover) {

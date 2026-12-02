@@ -60,13 +60,16 @@ for (const theme of ['light', 'dark']) {
     const tap = vname === 'phone' ? 'tap' : 'click'
     await page.locator('button[aria-label="Cor do texto rosa"]')[tap]()
     await page.locator('button[aria-label="Marcador amarelo"]')[tap]()
+    await page.waitForTimeout(150)
     // seleção mantém-se depois dos toques
     const selKept = await page.evaluate(() => { const ta = document.querySelector('textarea[aria-label="Letra"]'); return ta.value.slice(ta.selectionStart, ta.selectionEnd) })
     ok(selKept === 'cedo', `${theme}/${vname}: a seleção fica depois de tocar na fita`, selKept)
     await selectWord(page, 'Leva-me contigo, leva-me daqui')
     await page.locator('button[aria-label="Cor do texto azul"]')[tap]()
+    await page.waitForTimeout(150)
     await selectWord(page, 'até ao fim da linha')
     await page.locator('button[aria-label="Marcador verde"]')[tap]()
+    await page.waitForTimeout(150)
     // escrever dentro da palavra colorida continua a cor
     await page.evaluate(() => { const ta = document.querySelector('textarea[aria-label="Letra"]'); const i = ta.value.indexOf('cedo') + 4; ta.setSelectionRange(i, i) })
     await page.keyboard.type('zinho')
