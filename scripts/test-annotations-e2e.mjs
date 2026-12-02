@@ -2158,7 +2158,7 @@ try {
   const H9 = await newDevice(browser, { viewport: TABLET_PORT, appTheme: 'light', seed: { [FONT_KEY]: null, [HL9_KEY]: JSON.stringify(P_H) } })
   await openEnsaio(H9.page, { song: HL9_ID })
   ok(await waitMarker(H9.page, ENSAIO, recsH.length), 'H9: destaques no Ensaio antes de editar')
-  await H9.page.click('button[title="Editar o texto da letra"]')
+  await H9.page.click('button[aria-label="Editar letra"]')
   await H9.page.fill('textarea[aria-label="Letra"]', EDITED)
   await H9.page.click('button[aria-label="Caneta"]')
   await H9.page.waitForSelector(`${ENSAIO} [data-ln="13"]`)
