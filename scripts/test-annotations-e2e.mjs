@@ -599,7 +599,9 @@ function shapes(S) {
  */
 async function openEnsaio(page, { song = SONG_ID, wait = true, withText = true, base = BASE } = {}) {
   await page.goto(`${base}/songs/${song}`, { waitUntil: wait ? 'networkidle' : 'domcontentloaded' })
-  await page.click('button[title="Ensaio: ler e anotar a letra"]')
+  // Versões antigas (H8: build publicado) ainda têm o botão "Ensaio"; a atual
+  // tem um só ecrã — a Caneta mostra a folha anotada
+  await page.click('button[title="Ensaio: ler e anotar a letra"], button[aria-label="Caneta"]')
   if (withText) await page.waitForSelector(`${ENSAIO} [data-ln]`)
   await page.waitForSelector(`${ENSAIO} svg`)
   if (wait) await settle(page, ENSAIO)
@@ -2158,9 +2160,9 @@ try {
   const H9 = await newDevice(browser, { viewport: TABLET_PORT, appTheme: 'light', seed: { [FONT_KEY]: null, [HL9_KEY]: JSON.stringify(P_H) } })
   await openEnsaio(H9.page, { song: HL9_ID })
   ok(await waitMarker(H9.page, ENSAIO, recsH.length), 'H9: destaques no Ensaio antes de editar')
-  await H9.page.click('button[title="Editar o texto da letra"]')
+  await H9.page.click('button[aria-label="Editar letra"]')
   await H9.page.fill('textarea[aria-label="Letra"]', EDITED)
-  await H9.page.click('button[title="Ensaio: ler e anotar a letra"]')
+  await H9.page.click('button[aria-label="Caneta"]')
   await H9.page.waitForSelector(`${ENSAIO} [data-ln="13"]`)
   const renum = await H9.page.waitForFunction(([k, t]) => JSON.parse(localStorage.getItem(k) ?? 'null')?.lines?.['2'] === t,
     [HL9_KEY, ED_LINES[2]], { timeout: 5000 }).then(() => true, () => false)
@@ -2195,7 +2197,7 @@ try {
   }
   await H9b.ctx.close()
 } catch (e) {
-  ok(false, 'exceção no teste', String(e?.stack ?? e).split('\n').slice(0, 4).join(' | '))
+  ok(false, 'exceção no teste', String(e?.stack ?? e).split('\n').slice(0, 12).join(' | '))
 } finally {
   await browser.close()
   server.close()

@@ -79,16 +79,6 @@ function IconPencil({ size = 16 }: IconProps) {
   )
 }
 
-/** Olho — modo Ensaio (ler a letra e anotar por cima) */
-function IconEye({ size = 16 }: IconProps) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" {...ICON_PROPS}>
-      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
-      <circle cx="12" cy="12" r="3" />
-    </svg>
-  )
-}
-
 function IconEditText({ size = 16 }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" {...ICON_PROPS}>
@@ -282,8 +272,10 @@ export default function SongPage() {
   })
   const [saving, setSaving] = useState(false)
   const [savedAt, setSavedAt] = useState<Date | null>(null)
-  // 'editar' = text editor (default), 'ensaio' = view + annotate
-  const [mode, setMode] = useState<'ensaio' | 'editar'>('editar')
+  // Um só ecrã da letra: 'ensaio' = ler e anotar (caneta/marcador/borracha),
+  // 'editar' = a ferramenta Texto (mudar a letra). Troca-se com um toque na
+  // mesma fita, sem mudar de modo
+  const [mode, setMode] = useState<'ensaio' | 'editar'>('ensaio')
 
   // Editable fields
   const [title, setTitle] = useState('')
@@ -396,6 +388,8 @@ export default function SongPage() {
     setTitle(s.title)
     setArtist(s.artist)
     setLyrics(s.edited_lyrics ?? s.lyrics ?? '')
+    // Sem letra ainda: abre logo na ferramenta Texto
+    if (!stripLyricsFormat(s.edited_lyrics ?? s.lyrics ?? '').trim()) setMode('editar')
     setChords(s.chords ?? '')
     setPerformanceKey(s.performance_key ?? '')
     setOriginalKey(s.original_key ?? '')
@@ -592,7 +586,9 @@ export default function SongPage() {
     setAnnTool(t)
     if (t !== 'eraser') setAnnInk(t)
     setAnnScrollMode(false)
+    setMode('ensaio')
   }
+  const textOn = mode === 'editar'
   const ANN_TOOLS: { id: AnnTool; label: string; title: string; icon: ReactNode }[] = [
     { id: 'pen', label: 'Caneta', title: 'Caneta: escrever e sublinhar', icon: <IconPencil size={18} /> },
     { id: 'highlighter', label: 'Marcador', title: 'Marcador: destacar frases (palavras inteiras)', icon: <IconHighlighter /> },
@@ -720,30 +716,6 @@ export default function SongPage() {
 
         {tab === 'lyrics' && (
           <div className={styles.tools}>
-            {/* Modo da letra: Ensaio ↔ Editar — botões fantasma de ferramenta
-                (o segmented mono fica só para as secções de conteúdo) */}
-            <div className={styles.modeGroup} role="group" aria-label="Modo da letra">
-              <button
-                type="button"
-                className={`${styles.toolBtn} ${mode === 'ensaio' ? styles.toolBtnOn : ''}`}
-                onClick={() => setMode('ensaio')}
-                aria-pressed={mode === 'ensaio'}
-                title="Ensaio: ler e anotar a letra"
-              >
-                <IconEye /> Ensaio
-              </button>
-              <button
-                type="button"
-                className={`${styles.toolBtn} ${mode === 'editar' ? styles.toolBtnOn : ''}`}
-                onClick={() => setMode('editar')}
-                aria-pressed={mode === 'editar'}
-                aria-label="Editar letra"
-                title="Editar o texto da letra"
-              >
-                <IconEditText /> Editar
-              </button>
-            </div>
-            <span className={styles.toolSep} aria-hidden="true" />
             <button
               type="button"
               className={styles.secondaryBtn}
@@ -761,15 +733,25 @@ export default function SongPage() {
       <div className={styles.content}>
         {tab === 'lyrics' && (
           <div className={styles.editorPane}>
-            {mode === 'ensaio' ? (
               <div className={styles.rehearsal}>
                 {/* Fita de ferramentas de anotação */}
                 <div className={styles.annStrip} role="toolbar" aria-label="Ferramentas de anotação">
                   <div className={styles.annRow}>
                     {/* Ferramenta: Caneta | Marcador | Borracha */}
                     <div className={styles.annGroup} role="group" aria-label="Ferramenta">
+                      <button
+                        type="button"
+                        className={`${styles.annTool} ${styles.annToolWide} ${textOn ? styles.annToolOn : ''}`}
+                        onClick={() => setMode('editar')}
+                        aria-label="Editar letra"
+                        aria-pressed={textOn}
+                        title="Texto: corrigir ou escrever na letra"
+                      >
+                        <IconEditText />
+                        <span className={styles.annToolLabel}>Texto</span>
+                      </button>
                       {ANN_TOOLS.map(t => {
-                        const on = annTool === t.id && !annScrollMode
+                        const on = !textOn && annTool === t.id && !annScrollMode
                         return (
                           <button
                             key={t.id}
@@ -788,7 +770,7 @@ export default function SongPage() {
                     </div>
 
                     {/* Cores da ferramenta de tinta (a caneta e o marcador têm paletas próprias) */}
-                    <div className={styles.annGroup} role="group" aria-label={annHl ? 'Cores do marcador' : 'Cores da caneta'}>
+                    {!textOn && <div className={styles.annGroup} role="group" aria-label={annHl ? 'Cores do marcador' : 'Cores da caneta'}>
                       {swatches.map(c => {
                         const on = annInkActive && swatchColor === c.value
                         const name = annHl ? `Marcador ${c.label.toLowerCase()}` : `Cor ${c.label.toLowerCase()}`
@@ -810,10 +792,10 @@ export default function SongPage() {
                           </button>
                         )
                       })}
-                    </div>
+                    </div>}
                   </div>
 
-                  <div className={styles.annRow}>
+                  {!textOn && <div className={styles.annRow}>
                     {/* Espessuras — só da caneta: com o marcador ficam desativadas
                         (no mesmo sítio, a fita não muda de altura) */}
                     <div className={styles.annGroup} role="group" aria-label="Espessura da caneta">
@@ -891,10 +873,11 @@ export default function SongPage() {
                         <IconTrash /> Limpar
                       </button>
                     </div>
-                  </div>
+                  </div>}
                 </div>
 
-                {/* Folha da letra */}
+                {/* Folha da letra (anotar) ou o editor do texto */}
+                {!textOn ? (
                 <div className={styles.previewWrap}>
                   <div className={`${styles.previewPane} ${!annScrollMode ? styles.previewPaneLocked : ''}`}>
                     <div className={styles.previewInner}>
@@ -933,8 +916,7 @@ export default function SongPage() {
                       : <><IconPencil /><span className={styles.floatLabel}>Anotar</span></>}
                   </button>
                 </div>
-              </div>
-            ) : (
+                ) : (
               <div className={styles.sheet}>
                 <div className={styles.sheetHead}>
                   <span className={styles.label}>
@@ -969,7 +951,8 @@ export default function SongPage() {
                   ariaLabel="Letra"
                 />
               </div>
-            )}
+                )}
+              </div>
           </div>
         )}
 
@@ -1180,7 +1163,7 @@ export default function SongPage() {
 
       {/* "Concluído" — o autosave já grava; a barra só confirma e sai.
           Escondida no modo ensaio para devolver ~70px de letra. */}
-      {mode !== 'ensaio' && (
+      {(tab !== 'lyrics' || textOn) && (
         <div className={styles.saveBar}>
           <span className={styles.saveHint}>
             <span className={styles.saveHintLed} aria-hidden="true" />
