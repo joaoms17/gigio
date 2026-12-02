@@ -20,6 +20,8 @@ import { runQuery } from '../../lib/offline/net'
 import { patchSongInCopies } from '../../lib/offline/store'
 import { markCopiesStale } from '../../lib/offline/sync'
 import type { Song } from '../../types'
+import ExportPdfSheet from '../../components/ExportPdfSheet'
+import type { PdfData } from '../../lib/pdfExport'
 import styles from './SongPage.module.css'
 
 /* Cores da caneta — são DADOS (ficam gravadas em cada traço), não tokens
@@ -91,6 +93,16 @@ function IconEditText({ size = 16 }: IconProps) {
 }
 
 /** Forma de onda — sincronização letra/áudio */
+function IconFile({ size = 16 }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" {...ICON_PROPS}>
+      <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
+      <path d="M14 3v5h5" />
+      <path d="M12 12v6M9.5 15.5 12 18l2.5-2.5" />
+    </svg>
+  )
+}
+
 function IconWave({ size = 16 }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" {...ICON_PROPS}>
@@ -276,6 +288,8 @@ export default function SongPage() {
   // 'editar' = a ferramenta Texto (mudar a letra). Troca-se com um toque na
   // mesma fita, sem mudar de modo
   const [mode, setMode] = useState<'ensaio' | 'editar'>('ensaio')
+  // PDF só desta música (letra + acordes, como o Repertório PDF)
+  const [pdfOpen, setPdfOpen] = useState(false)
 
   // Editable fields
   const [title, setTitle] = useState('')
@@ -589,6 +603,20 @@ export default function SongPage() {
     setMode('ensaio')
   }
   const textOn = mode === 'editar'
+  const songPdfData = (): PdfData => ({
+    meta: { title: title || song.title, context: 'library' },
+    songs: [{
+      title: title || song.title,
+      artist,
+      key: performanceKey || originalKey || null,
+      originalKey: originalKey || null,
+      bpm: parseInt(bpm, 10) || null,
+      capo: parseInt(capo, 10) || null,
+      durationSec: parseDuration(duration),
+      lyrics,
+      chords,
+    }],
+  })
   const ANN_TOOLS: { id: AnnTool; label: string; title: string; icon: ReactNode }[] = [
     { id: 'pen', label: 'Caneta', title: 'Caneta: escrever e sublinhar', icon: <IconPencil size={18} /> },
     { id: 'highlighter', label: 'Marcador', title: 'Marcador: destacar frases (palavras inteiras)', icon: <IconHighlighter /> },
@@ -714,8 +742,18 @@ export default function SongPage() {
           ))}
         </div>
 
+        <div className={styles.tools}>
+          <button
+            type="button"
+            className={styles.secondaryBtn}
+            onClick={() => { save(); setPdfOpen(true) }}
+            title="Gerar um PDF só desta música (letra e acordes)"
+            aria-label="PDF desta música"
+          >
+            <IconFile /> <span className={styles.syncLabel}>PDF</span>
+          </button>
         {tab === 'lyrics' && (
-          <div className={styles.tools}>
+          <>
             <button
               type="button"
               className={styles.secondaryBtn}
@@ -725,8 +763,9 @@ export default function SongPage() {
             >
               <IconWave /> <span className={styles.syncLabel}>Sincronizar</span>
             </button>
-          </div>
+          </>
         )}
+        </div>
       </div>
 
       {/* Content */}
@@ -1163,6 +1202,8 @@ export default function SongPage() {
 
       {/* "Concluído" — o autosave já grava; a barra só confirma e sai.
           Escondida no modo ensaio para devolver ~70px de letra. */}
+      {pdfOpen && <ExportPdfSheet kind="repertorio" data={songPdfData()} onClose={() => setPdfOpen(false)} />}
+
       {(tab !== 'lyrics' || textOn) && (
         <div className={styles.saveBar}>
           <span className={styles.saveHint}>
