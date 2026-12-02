@@ -5,6 +5,7 @@ import { useAuth } from '../../hooks/useAuth'
 import { useConfirm } from '../../components/ConfirmDialog'
 import { useToast } from '../../components/Toast'
 import type { LyricLine } from '../../types'
+import { stripLyricsFormat } from '../../lib/lyricsFormat'
 import { matchExternalSync, restoreSyncTimes, stageLyricsText } from '../../lib/lyricsTiming'
 import SyncSearchModal from './SyncSearchModal'
 import { patchSongInCopies } from '../../lib/offline/store'
@@ -222,7 +223,7 @@ export default function SyncEditorPage() {
         if (!data) { setLoading(false); return }
         setSong({ title: data.title, artist: data.artist })
         // A letra em uso (a editada, se houver) — a mesma que o palco desenha
-        const written: string = data.edited_lyrics ?? data.lyrics ?? ''
+        const written: string = stripLyricsFormat(data.edited_lyrics ?? data.lyrics ?? '')
         supabase.from('lyric_syncs').select('lines').eq('song_id', id).maybeSingle()
           .then(({ data: sync }) => {
             const existing = (sync?.lines ?? []) as LyricLine[]

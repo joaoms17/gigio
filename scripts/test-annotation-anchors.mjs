@@ -1853,7 +1853,7 @@ test('marcador: opacidade por cor — o texto por cima mantém o contraste (Ensa
   const contrast = (x, y) => (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05)
   const under = (c, bg, ink, a) => contrast(lum(over(hex(c), hex(bg), a)), lum(hex(ink)))
   // Paleta do marcador (SongPage: HL_COLORS) e as escolhas das Definições (SettingsPage: BG_SWATCHES, ACTIVE_SWATCHES)
-  const palette = ['#FFE01A', '#5CE65C', '#FF5FAF', '#3DB8FF', '#FF9A1F']
+  const palette = ['#FF4A4A', '#FFE01A', '#5CE65C', '#FF5FAF', '#3DB8FF', '#FF9A1F']
   const stageBg = ['#0B0B0C', '#000000', '#17171A', '#0E1520', '#1A110B']
   const stageInk = ['#F2F1EC', '#FF6A26', '#FFC24B', '#3DDC97', '#4CC9F0']
   // Letra pequena (< 24px): ≥ 4.5:1 sempre
@@ -1867,7 +1867,7 @@ test('marcador: opacidade por cor — o texto por cima mantém o contraste (Ensa
       if (k < worst) { worst = k; worstAt = { bg, ink, c, a } }
     }
   }
-  ok(worst >= 4.5, `letra < 24px: contraste por cima do marcador ≥ 4.5:1 em ${cases.length} fundos×tintas × 5 cores (pior ${worst.toFixed(2)})`, worstAt)
+  ok(worst >= 4.5, `letra < 24px: contraste por cima do marcador ≥ 4.5:1 em ${cases.length} fundos×tintas × ${palette.length} cores (pior ${worst.toFixed(2)})`, worstAt)
   // Letra grande (concerto: 32px+): ≥ 4.5:1 quando o marcador fica visível; senão nunca abaixo de 3:1
   let worstL = Infinity
   let minA = Infinity

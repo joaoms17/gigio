@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react'
 import styles from './LyricsView.module.css'
+import { formatLines, hasLyricsFormat, segmentStyle, type FormatTone } from '../lib/lyricsFormat'
 
 const SECTION_MAP: Record<string, string> = {
   verse: 'VERSO',
@@ -60,10 +61,19 @@ export function withAlpha(color: string, alpha: number, fallback?: string): stri
   return `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${alpha})`
 }
 
+/** Tom de um fundo (para a cor do texto da letra); sem cor reconhecida → o tema da app */
+export function toneOfBg(bg: string | null | undefined): FormatTone | undefined {
+  const rgb = parseRgb(bg)
+  if (!rgb) return undefined
+  const [r, g, b] = rgb
+  return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 < 0.5 ? 'dark' : 'light'
+}
+
 /** Medidas dos rótulos de secção: as do telemóvel (< 768px) ou as do tablet */
 export type SectionMetrics = 'phone' | 'tablet'
 
-export default function LyricsView({ lyrics, activeLine, accent, fontSize, lineHeight, metrics, gutter }: {
+export default function LyricsView({ lyrics: formatted, activeLine, accent, fontSize, lineHeight, metrics, gutter, tone, hlAlpha }: {
+  /** A letra tal como está gravada — pode trazer marcação de cor (src/lib/lyricsFormat) */
   lyrics: string; activeLine?: number; accent?: string
   fontSize?: number; lineHeight?: number
   /**
@@ -73,7 +83,16 @@ export default function LyricsView({ lyrics, activeLine, accent, fontSize, lineH
   metrics?: SectionMetrics
   /** Calha lateral (px de cada lado): o texto quebra dentro dela (anotações de margem) */
   gutter?: number
+  /** Tom do fundo (cor do texto clara / escura); por omissão o tema da app */
+  tone?: FormatTone
+  /** Opacidade do marcador da letra por cor (palco: markerAlpha) */
+  hlAlpha?: (hex: string) => number
 }) {
+  // Com marcação: o texto desenhado é o LIMPO (as anotações ancoram aos
+  // offsets dele); a cor vem em <span>s dentro da linha
+  const fmt = hasLyricsFormat(formatted) ? formatLines(formatted) : null
+  const lyrics = fmt ? fmt.map(l => l.map(sg => sg.text).join('')).join('\n') : formatted
+  const toneUsed: FormatTone = tone ?? (typeof document !== 'undefined' && document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light')
   if (!lyrics?.trim()) return <span className={styles.hint}>Sem letra</span>
   const vars: Record<string, string | number> = {}
   if (fontSize) vars['--lyric-size'] = `${fontSize}px`
@@ -109,7 +128,12 @@ export default function LyricsView({ lyrics, activeLine, accent, fontSize, lineH
             // texto e desalinhava os traços das anotações desenhados por cima
             className={active ? `${styles.line} ${styles.lineActive}` : styles.line}
           >
-            {line}
+            {fmt && fmt[i].some(sg => sg.color || sg.hl)
+              ? fmt[i].map((sg, k) => {
+                  const st = segmentStyle(sg, toneUsed, hlAlpha)
+                  return st ? <span key={k} className={styles.fmt} style={st}>{sg.text}</span> : sg.text
+                })
+              : line}
           </div>
         )
       })}

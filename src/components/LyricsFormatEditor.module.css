@@ -1,0 +1,189 @@
+/* Editor da letra com cor do texto / marcador — mesma linguagem da fita do Ensaio */
+.root {
+  --fmt-w: 44px;
+  --fmt-h: 44px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.strip {
+  display: flex;
+  align-items: center;
+  gap: 4px 10px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  flex-wrap: wrap;
+}
+
+.group {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  flex-shrink: 0;
+}
+.group + .group {
+  padding-left: 10px;
+  border-left: 1px solid var(--border);
+}
+.groupLabel {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text3);
+  margin-right: 4px;
+}
+
+.swatchBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--fmt-w);
+  height: var(--fmt-h);
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  cursor: pointer;
+  flex-shrink: 0;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+.swatchBtn:disabled { cursor: default; opacity: 0.4; }
+.swatchBtn:active:not(:disabled) { background: var(--surface-3); }
+
+/* Cor do texto: um "A" na cor, sublinhado */
+.textSwatch {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: var(--radius-xs);
+  font-family: var(--font-body);
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1;
+  box-shadow: inset 0 -4px 0 currentColor;
+  transition: box-shadow 0.12s;
+}
+/* Marcador: barra, como o rasto de um marca-texto (igual ao Ensaio) */
+.hlSwatch {
+  display: block;
+  width: 28px;
+  height: 14px;
+  border-radius: var(--radius-xs);
+  transition: box-shadow 0.12s;
+}
+.swatchOn .textSwatch,
+.swatchOn .hlSwatch {
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--text);
+}
+.swatchOn .textSwatch { box-shadow: inset 0 -4px 0 currentColor, 0 0 0 2px var(--surface), 0 0 0 4px var(--text); }
+
+.clearBtn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: var(--fmt-w);
+  height: var(--fmt-h);
+  padding: 0 12px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text2);
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+.clearBtn:disabled { cursor: default; opacity: 0.4; }
+.clearBtn:active:not(:disabled) { background: var(--surface-3); }
+
+.hint {
+  font-size: 13px;
+  color: var(--text3);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* Telemóvel: cada grupo numa fila, sem a dica */
+@media (max-width: 767px) {
+  .group + .group { padding-left: 0; border-left: none; }
+  .groupLabel { min-width: 64px; }
+  .hint { display: none; }
+}
+
+@media (hover: hover) {
+  .swatchBtn:hover:not(:disabled),
+  .clearBtn:hover:not(:disabled) { background: var(--surface-2); }
+}
+
+/* Campo: espelho colorido por trás de uma textarea de texto transparente */
+.field {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+.text {
+  margin: 0;
+  padding: 18px 20px 28px;
+  border: none;
+  font-family: var(--font-body);
+  font-size: 17px !important;
+  line-height: 1.8;
+  letter-spacing: normal;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  word-wrap: break-word;
+  word-break: normal;
+  tab-size: 4;
+  box-sizing: border-box;
+}
+.mirror {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  overflow: hidden;
+  color: var(--text);
+  pointer-events: none;
+}
+.mirrorLine { min-height: 1.8em; }
+.seg {
+  border-radius: 3px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+.input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+  background: transparent;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  caret-color: var(--text);
+  resize: none;
+  outline: none;
+  overflow-y: auto;
+}
+.input::placeholder {
+  color: var(--text3);
+  -webkit-text-fill-color: var(--text3);
+}
+.input::selection { background: rgba(120, 140, 255, 0.35); }
+.input:focus-visible { outline: none; }
+
+@media (min-width: 768px) {
+  .root { --fmt-w: 44px; --fmt-h: 48px; }
+  .textSwatch { width: 28px; height: 28px; font-size: 20px; }
+  .hlSwatch { width: 30px; height: 15px; }
+}

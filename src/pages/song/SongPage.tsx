@@ -2,6 +2,8 @@ import { useEffect, useState, useCallback, useRef, type ReactNode } from 'react'
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom'
 import Breadcrumbs from '../../components/Breadcrumbs'
 import LyricsView from '../../components/LyricsView'
+import LyricsFormatEditor from '../../components/LyricsFormatEditor'
+import { stripLyricsFormat } from '../../lib/lyricsFormat'
 import AnnotationLayer, { type AnnotationHandle, type AnnTool } from '../../components/AnnotationLayer'
 import { useConfirm } from '../../components/ConfirmDialog'
 import { useToast } from '../../components/Toast'
@@ -49,6 +51,7 @@ const ANN_WIDTHS = [
    opacas em cada destaque; a translucidez é da camada (depende do fundo),
    por isso servem nos dois temas e no palco. */
 const HL_COLORS = [
+  { id: 'red',    value: '#FF4A4A', label: 'Vermelho' },
   { id: 'yellow', value: '#FFE01A', label: 'Amarelo' },
   { id: 'green',  value: '#5CE65C', label: 'Verde' },
   { id: 'pink',   value: '#FF5FAF', label: 'Rosa' },
@@ -306,7 +309,7 @@ export default function SongPage() {
   const [annInk, setAnnInk] = useState<'pen' | 'highlighter'>('pen')
   // Cada ferramenta lembra a sua cor
   const [annColor, setAnnColor] = useState(annPalette[0].value)
-  const [hlColor, setHlColor] = useState(HL_COLORS[0].value)
+  const [hlColor, setHlColor] = useState(HL_COLORS[1].value)
   const [annWidth, setAnnWidth] = useState(ANN_WIDTHS[0].value)
   const [annScrollMode, setAnnScrollMode] = useState(false)
   const annLayerRef = useRef<AnnotationHandle>(null)
@@ -572,10 +575,13 @@ export default function SongPage() {
   if (capoNum > 0) metaItems.push({ k: 'capo', node: `Capo ${capoNum}` })
   const hasMetaLine = metaItems.length > 0 || song.is_user_edited || song.has_sync
 
-  const lyricLineCount = lyrics.split('\n').filter(l => {
+  const lyricLineCount = stripLyricsFormat(lyrics).split('\n').filter(l => {
     const t = l.trim()
     return t && !/^\[.+\]$/.test(t)
   }).length
+
+  // As anotações ancoram ao texto LIMPO (o LyricsView desenha-o, com a cor por cima)
+  const plainLyrics = stripLyricsFormat(lyrics)
 
   // Ferramenta de tinta ativa (não a borracha, não o modo scroll)
   const annInkActive = annTool !== 'eraser' && !annScrollMode
@@ -901,7 +907,7 @@ export default function SongPage() {
                           ref={annLayerRef}
                           songId={song.id}
                           userId={user?.id}
-                          lyrics={lyrics}
+                          lyrics={plainLyrics}
                           fontSize={rehearsalFont}
                           tool={annTool}
                           color={annTool === 'highlighter' ? hlColor : annColor}
@@ -955,13 +961,12 @@ export default function SongPage() {
                     </button>
                   )}
                 </div>
-                <textarea
-                  className={styles.lyricsEditor}
+                {/* Cor do texto e marcador: seleciona e escolhe (src/lib/lyricsFormat) */}
+                <LyricsFormatEditor
                   value={lyrics}
-                  onChange={e => { setLyrics(e.target.value); scheduleSave() }}
+                  onChange={v => { setLyrics(v); scheduleSave() }}
                   placeholder="Cola ou escreve a letra aqui..."
-                  spellCheck={false}
-                  aria-label="Letra"
+                  ariaLabel="Letra"
                 />
               </div>
             )}

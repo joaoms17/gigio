@@ -19,6 +19,7 @@ import {
 import {
   clean, fmtDur, isChordLine, isMixedChordSheet, matchSection, pad2, plural, sectionLabel,
 } from './text'
+import { stripLyricsFormat } from '../lyricsFormat'
 import { canTranspose, lyricsCoverage, normKey, transposeSheet } from './chords'
 import type { PdfData, PdfOptions, PdfSize, PdfSong } from './types'
 
@@ -104,7 +105,9 @@ interface BodySource {
 }
 
 function bodySource(song: PdfSong, includeChords: boolean): BodySource {
-  const lyrics = song.lyrics?.trim() ? song.lyrics : null
+  // Cor do texto / marcador do Editar: no PDF sai só o texto (preto no branco)
+  const plain = stripLyricsFormat(song.lyrics)
+  const lyrics = plain.trim() ? plain : null
   let chords = includeChords && song.chords?.trim() ? song.chords : null
   let chordsKeyNote: string | null = null
   const orig = normKey(song.originalKey)
