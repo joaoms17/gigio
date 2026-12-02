@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useConfirm } from '../../components/ConfirmDialog'
@@ -77,6 +77,45 @@ export default function LibraryPage() {
   const [selecting, setSelecting] = useState(false)
   const [selection, setSelection] = useState<Set<string>>(new Set())
   const [bulkBusy, setBulkBusy] = useState(false)
+  // Toque longo numa música → ações sobre ela
+  const [menuSong, setMenuSong] = useState<Song | null>(null)
+  const pressRef = useRef<{ t: ReturnType<typeof setTimeout>; x: number; y: number } | null>(null)
+  const suppressClickRef = useRef(false)
+  // O "click" que o iOS dispara ao levantar o dedo cai na folha acabada de abrir: ignora-o
+  const menuOpenedAt = useRef(0)
+  const justOpened = () => Date.now() - menuOpenedAt.current < 450
+  function openMenu(song: Song) { menuOpenedAt.current = Date.now(); setMenuSong(song) }
+  function pressStart(e: React.PointerEvent, song: Song) {
+    if (selecting || e.pointerType === 'mouse') return
+    const x = e.clientX, y = e.clientY
+    pressRef.current = { x, y, t: setTimeout(() => { pressRef.current = null; suppressClickRef.current = true; openMenu(song) }, 500) }
+  }
+  function pressMove(e: React.PointerEvent) {
+    const p = pressRef.current
+    if (p && Math.hypot(e.clientX - p.x, e.clientY - p.y) > 10) { clearTimeout(p.t); pressRef.current = null }
+  }
+  function pressEnd() {
+    if (pressRef.current) { clearTimeout(pressRef.current.t); pressRef.current = null }
+  }
+  // Tablet: só a lista rola — o cabeçalho, a pesquisa e os filtros ficam no topo
+  const rowsCleanup = useRef<(() => void) | null>(null)
+  const rowsRef = useCallback((el: HTMLDivElement | null) => {
+    rowsCleanup.current?.()
+    rowsCleanup.current = null
+    if (!el) return
+    const mq = window.matchMedia('(min-width: 768px)')
+    const update = () => {
+      if (!mq.matches) { el.style.removeProperty('--rows-top'); return }
+      const top = el.getBoundingClientRect().top + (document.scrollingElement?.scrollTop ?? 0)
+      el.style.setProperty('--rows-top', `${Math.round(top)}px`)
+    }
+    update()
+    const ro = new ResizeObserver(update)
+    ro.observe(document.body)
+    window.addEventListener('resize', update)
+    mq.addEventListener('change', update)
+    rowsCleanup.current = () => { ro.disconnect(); window.removeEventListener('resize', update); mq.removeEventListener('change', update) }
+  }, [])
   const [pdfKind, setPdfKind] = useState<PdfKind | null>(null)
 
   // Sem rede: "Sem ligação" (nunca "Repertório vazio" — as músicas estão no servidor)
@@ -134,8 +173,8 @@ export default function LibraryPage() {
     setSelection(new Set())
   }
 
-  async function bulkDelete() {
-    const ids = [...selection]
+  async function bulkDelete(only?: string[]) {
+    const ids = only ?? [...selection]
     if (ids.length === 0) return
     const used = await setlistsUsing(ids)
     const usedList = `${used.slice(0, 4).join(', ')}${used.length > 4 ? '…' : ''}`
@@ -403,7 +442,7 @@ export default function LibraryPage() {
             )}
           </div>
         ) : (
-          <div className={styles.rows}>
+          <div ref={rowsRef} className={`${styles.rows} ${styles.rowsScroll}`}>
             {filtered.map(song => {
               const isSelected = selection.has(song.id)
               const keyChip = song.performance_key ?? song.original_key
@@ -415,7 +454,15 @@ export default function LibraryPage() {
                   role="button"
                   tabIndex={0}
                   aria-pressed={selecting ? isSelected : undefined}
-                  onClick={() => selecting ? toggleSelect(song.id) : navigate(`/songs/${song.id}`)}
+                  onClick={() => {
+                    if (suppressClickRef.current) { suppressClickRef.current = false; return }
+                    selecting ? toggleSelect(song.id) : navigate(`/songs/${song.id}`)
+                  }}
+                  onPointerDown={e => pressStart(e, song)}
+                  onPointerMove={pressMove}
+                  onPointerUp={pressEnd}
+                  onPointerCancel={pressEnd}
+                  onContextMenu={e => { if (!selecting) { e.preventDefault(); pressEnd(); openMenu(song) } }}
                   onKeyDown={e => { if (e.key === 'Enter') { selecting ? toggleSelect(song.id) : navigate(`/songs/${song.id}`) } }}
                 >
                   {selecting && (
@@ -459,6 +506,25 @@ export default function LibraryPage() {
         )}
       </section>
 
+      {/* ── Ações de uma música (toque longo) ── */}
+      {menuSong && (
+        <div className={styles.menuOverlay} onClick={() => { if (!justOpened()) setMenuSong(null) }}>
+          <div className={styles.menuSheet} role="dialog" aria-label={`Ações: ${menuSong.title}`} onClick={e => e.stopPropagation()}>
+            <div className={styles.menuHead}>
+              <span className={styles.menuTitle}>{menuSong.title}</span>
+              {menuSong.artist && <span className={styles.menuArtist}>{menuSong.artist}</span>}
+            </div>
+            <button type="button" className={styles.menuItem} onClick={() => { if (justOpened()) return; const id = menuSong.id; setMenuSong(null); navigate(`/songs/${id}`) }}>Abrir e editar a letra</button>
+            <button type="button" className={styles.menuItem} onClick={() => { if (justOpened()) return; const id = menuSong.id; setMenuSong(null); navigate(`/songs/${id}?tab=details`) }}>Ver detalhes</button>
+            <button type="button" className={styles.menuItem} onClick={() => { if (justOpened()) return; const id = menuSong.id; setMenuSong(null); setSelecting(true); setSelection(new Set([id])) }}>Selecionar várias</button>
+            <button type="button" className={`${styles.menuItem} ${styles.menuDanger}`} onClick={() => { if (justOpened()) return; const id = menuSong.id; setMenuSong(null); bulkDelete([id]) }}>
+              <IconTrash /> Eliminar
+            </button>
+            <button type="button" className={styles.menuCancel} onClick={() => { if (!justOpened()) setMenuSong(null) }}>Cancelar</button>
+          </div>
+        </div>
+      )}
+
       {pdfKind && (
         <ExportPdfSheet kind={pdfKind} data={pdfData()} onClose={() => setPdfKind(null)} />
       )}
@@ -470,7 +536,7 @@ export default function LibraryPage() {
             <span className={styles.bulkLed} aria-hidden="true" />
             {selection.size} selecionada{selection.size !== 1 ? 's' : ''}
           </span>
-          <button type="button" className={styles.bulkDeleteBtn} onClick={bulkDelete} disabled={bulkBusy}>
+          <button type="button" className={styles.bulkDeleteBtn} onClick={() => bulkDelete()} disabled={bulkBusy}>
             <IconTrash />
             <span>{bulkBusy ? (bulkProgress ? `A eliminar ${bulkProgress.done}/${bulkProgress.total}…` : 'A eliminar…') : 'Eliminar'}</span>
           </button>
