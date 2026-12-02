@@ -243,6 +243,9 @@
   flex: 1;
   min-width: 0;
   overflow-x: hidden;
+  /* clip (não hidden) onde existe: hidden fazia do <main> um contentor de
+     scroll e o position:sticky das barras deixava de colar ao ecrã */
+  overflow-x: clip;
   animation: pageIn 0.25s ease-out;
 }
 @media (min-width: 1024px) {

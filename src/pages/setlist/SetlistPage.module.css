@@ -968,11 +968,15 @@
 /* ≥1024px: só a lista faz scroll. As colunas ocupam o ecrã abaixo do
    cabeçalho (--cols-top, medido na página); a lista rola por dentro, sob o
    seu cabeçalho, e o painel da letra fica sempre à vista. Ecrã baixo: a
-   altura mínima deixa a página rolar como antes */
-@media (min-width: 1024px) {
+   altura mínima deixa a página rolar como antes. Também no tablet ao alto
+   (≥768px, uma coluna): cabeçalho e barra de ações ficam fixos */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .columns { display: grid; grid-template-columns: minmax(0, 1fr); }
+}
+@media (min-width: 768px) {
   .columns {
-    height: calc(100vh - var(--cols-top, 0px) - 20px);
-    height: calc(100dvh - var(--cols-top, 0px) - 20px);
+    height: calc(100vh - var(--cols-top, 0px) - var(--cols-tail, 20px));
+    height: calc(100dvh - var(--cols-top, 0px) - var(--cols-tail, 20px));
     min-height: 420px;
     grid-template-rows: minmax(0, 1fr);
     align-items: stretch;
