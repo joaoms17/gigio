@@ -20,8 +20,6 @@ import { runQuery } from '../../lib/offline/net'
 import { patchSongInCopies } from '../../lib/offline/store'
 import { markCopiesStale } from '../../lib/offline/sync'
 import type { Song } from '../../types'
-import ExportPdfSheet from '../../components/ExportPdfSheet'
-import type { PdfData } from '../../lib/pdfExport'
 import styles from './SongPage.module.css'
 
 /* Cores da caneta — são DADOS (ficam gravadas em cada traço), não tokens
@@ -288,8 +286,9 @@ export default function SongPage() {
   // 'editar' = a ferramenta Texto (mudar a letra). Troca-se com um toque na
   // mesma fita, sem mudar de modo
   const [mode, setMode] = useState<'ensaio' | 'editar'>('ensaio')
-  // PDF só desta música (letra + acordes, como o Repertório PDF)
-  const [pdfOpen, setPdfOpen] = useState(false)
+  // PDF só desta música, com as anotações (cópia da folha do ecrã)
+  const [pdfBusy, setPdfBusy] = useState(false)
+  const sheetRef = useRef<HTMLDivElement>(null)
 
   // Editable fields
   const [title, setTitle] = useState('')
@@ -603,20 +602,45 @@ export default function SongPage() {
     setMode('ensaio')
   }
   const textOn = mode === 'editar'
-  const songPdfData = (): PdfData => ({
-    meta: { title: title || song.title, context: 'library' },
-    songs: [{
-      title: title || song.title,
-      artist,
-      key: performanceKey || originalKey || null,
-      originalKey: originalKey || null,
-      bpm: parseInt(bpm, 10) || null,
-      capo: parseInt(capo, 10) || null,
-      durationSec: parseDuration(duration),
-      lyrics,
-      chords,
-    }],
-  })
+  const exportSongPdf = async () => {
+    if (pdfBusy) return
+    setPdfBusy(true)
+    try {
+      save()
+      // A folha anotada tem de estar no ecrã (sai da ferramenta Texto)
+      if (tab !== 'lyrics' || mode !== 'ensaio') {
+        setTab('lyrics'); setMode('ensaio')
+        await new Promise(r => setTimeout(r, 600))
+      }
+      const root = sheetRef.current
+      const content = lyricsContentRef.current
+      if (!root || !content) throw new Error('A folha da letra não está visível')
+      const { sheetToPdf } = await import('../../lib/pdf/sheetPdf')
+      const file = await sheetToPdf(root, content, { title: title || song.title, artist })
+      const share = typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] })
+      const ok = await confirm({
+        title: 'PDF pronto',
+        message: `${file.name} — com as anotações, as cores e o sublinhado.`,
+        confirmLabel: share ? 'Partilhar / guardar' : 'Descarregar',
+      })
+      if (!ok) return
+      if (share) {
+        try { await navigator.share({ files: [file], title: file.name }); return } catch (e) {
+          if ((e as Error)?.name === 'AbortError') return
+        }
+      }
+      const url = URL.createObjectURL(file)
+      const a = document.createElement('a')
+      a.href = url; a.download = file.name
+      document.body.appendChild(a); a.click(); a.remove()
+      setTimeout(() => URL.revokeObjectURL(url), 60_000)
+    } catch (e) {
+      toast('Não foi possível gerar o PDF: ' + ((e as Error)?.message ?? e), { type: 'error' })
+    } finally {
+      setPdfBusy(false)
+    }
+  }
+
   const ANN_TOOLS: { id: AnnTool; label: string; title: string; icon: ReactNode }[] = [
     { id: 'pen', label: 'Caneta', title: 'Caneta: escrever e sublinhar', icon: <IconPencil size={18} /> },
     { id: 'highlighter', label: 'Marcador', title: 'Marcador: destacar frases (palavras inteiras)', icon: <IconHighlighter /> },
@@ -746,11 +770,12 @@ export default function SongPage() {
           <button
             type="button"
             className={styles.secondaryBtn}
-            onClick={() => { save(); setPdfOpen(true) }}
-            title="Gerar um PDF só desta música (letra e acordes)"
+            onClick={exportSongPdf}
+            disabled={pdfBusy}
+            title="PDF desta música com as anotações"
             aria-label="PDF desta música"
           >
-            <IconFile /> <span className={styles.syncLabel}>PDF</span>
+            <IconFile /> <span className={styles.syncLabel}>{pdfBusy ? 'A gerar…' : 'PDF'}</span>
           </button>
         {tab === 'lyrics' && (
           <>
@@ -919,7 +944,7 @@ export default function SongPage() {
                 {!textOn ? (
                 <div className={styles.previewWrap}>
                   <div className={`${styles.previewPane} ${!annScrollMode ? styles.previewPaneLocked : ''}`}>
-                    <div className={styles.previewInner}>
+                    <div ref={sheetRef} className={styles.previewInner}>
                       <div ref={lyricsContentRef}>
                         <LyricsView lyrics={lyrics} fontSize={rehearsalFont} lineHeight={REHEARSAL_LINE_HEIGHT} gutter={annGutter} />
                       </div>
@@ -1202,8 +1227,6 @@ export default function SongPage() {
 
       {/* "Concluído" — o autosave já grava; a barra só confirma e sai.
           Escondida no modo ensaio para devolver ~70px de letra. */}
-      {pdfOpen && <ExportPdfSheet kind="repertorio" data={songPdfData()} onClose={() => setPdfOpen(false)} />}
-
       {(tab !== 'lyrics' || textOn) && (
         <div className={styles.saveBar}>
           <span className={styles.saveHint}>
