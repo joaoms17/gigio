@@ -599,7 +599,9 @@ function shapes(S) {
  */
 async function openEnsaio(page, { song = SONG_ID, wait = true, withText = true, base = BASE } = {}) {
   await page.goto(`${base}/songs/${song}`, { waitUntil: wait ? 'networkidle' : 'domcontentloaded' })
-  await page.click('button[aria-label="Caneta"]')
+  // Versões antigas (H8: build publicado) ainda têm o botão "Ensaio"; a atual
+  // tem um só ecrã — a Caneta mostra a folha anotada
+  await page.click('button[title="Ensaio: ler e anotar a letra"], button[aria-label="Caneta"]')
   if (withText) await page.waitForSelector(`${ENSAIO} [data-ln]`)
   await page.waitForSelector(`${ENSAIO} svg`)
   if (wait) await settle(page, ENSAIO)
@@ -2195,7 +2197,7 @@ try {
   }
   await H9b.ctx.close()
 } catch (e) {
-  ok(false, 'exceção no teste', String(e?.stack ?? e).split('\n').slice(0, 4).join(' | '))
+  ok(false, 'exceção no teste', String(e?.stack ?? e).split('\n').slice(0, 12).join(' | '))
 } finally {
   await browser.close()
   server.close()
