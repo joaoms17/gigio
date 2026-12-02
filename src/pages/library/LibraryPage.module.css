@@ -761,3 +761,42 @@
   .skelRow { padding-left: 20px; }
   .cDur { font-size: 14px; }
 }
+
+/* Tablet: só a lista rola (o topo fica parado) */
+@media (min-width: 768px) {
+  .rowsScroll {
+    max-height: calc(100vh - var(--rows-top, 0px) - 24px);
+    max-height: calc(100dvh - var(--rows-top, 0px) - 24px);
+    min-height: 240px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+/* Toque longo: sem a lupa/menu nativo do iOS */
+.row { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+
+/* Folha de ações de uma música */
+.menuOverlay {
+  position: fixed; inset: 0; z-index: 700;
+  background: rgba(0, 0, 0, 0.45);
+  display: flex; align-items: flex-end; justify-content: center;
+  padding: 16px;
+}
+.menuSheet {
+  width: 100%; max-width: 420px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+  padding: 8px; display: flex; flex-direction: column; gap: 4px;
+  margin-bottom: env(safe-area-inset-bottom, 0px);
+}
+@media (min-width: 768px) { .menuOverlay { align-items: center; } }
+.menuHead { padding: 12px 14px 10px; display: flex; flex-direction: column; gap: 2px; border-bottom: 1px solid var(--border); margin-bottom: 4px; }
+.menuTitle { font-weight: 700; font-size: 17px; color: var(--text); }
+.menuArtist { font-size: 14px; color: var(--text2); }
+.menuItem, .menuCancel {
+  display: flex; align-items: center; gap: 10px;
+  min-height: 48px; padding: 0 14px; border: none; border-radius: 10px;
+  background: transparent; color: var(--text); font-size: 16px; font-weight: 600; text-align: left; cursor: pointer;
+}
+.menuItem:active, .menuItem:hover { background: var(--surface-3); }
+.menuDanger { color: var(--danger, #DC2626); }
+.menuCancel { justify-content: center; color: var(--text2); border-top: 1px solid var(--border); border-radius: 0 0 10px 10px; margin-top: 4px; }
