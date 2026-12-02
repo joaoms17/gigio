@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
   FORMAT_COLOR_IDS, FORMAT_COLOR_LABELS, TEXT_COLORS_DARK, TEXT_COLORS_LIGHT,
-  docLines, editFormattedText, parseLyricsFormat, segmentStyle,
+  applyFormat, applyUnderline, docLines, editFormattedText, formatAt, parseLyricsFormat, segmentStyle, underlinedAt,
   serializeLyricsFormat, type FormatColor, type FormattedDoc,
 } from '../lib/lyricsFormat'
 import styles from './LyricsFormatEditor.module.css'
@@ -30,7 +30,7 @@ export default function LyricsFormatEditor({ value, onChange, placeholder, ariaL
     docRef.current = { raw: value, doc: parseLyricsFormat(value) }
   }
   const doc = docRef.current.doc
-  const [, setSel] = useState<[number, number]>([0, 0])
+  const [sel, setSel] = useState<[number, number]>([0, 0])
   const selRef = useRef<[number, number]>([0, 0])
   // Cor com que se escreve (null = a cor normal da letra); lembrada no aparelho
   const [ink, setInk] = useState<FormatColor | null>(() => {
@@ -106,6 +106,32 @@ export default function LyricsFormatEditor({ value, onChange, placeholder, ariaL
     return () => ro.disconnect()
   }, [])
 
+  // Com texto selecionado, as cores pintam a seleção (e o Sublinhar
+  // sublinha-a); sem seleção, a cor é a tinta com que se escreve
+  const hasSel = sel[1] > sel[0]
+  const selColor = hasSel ? formatAt(doc, sel[0], sel[1], 'c') : null
+  const selUnder = hasSel && underlinedAt(doc, sel[0], sel[1])
+  const restoreSel = (a: number, b: number) => requestAnimationFrame(() => {
+    const ta = taRef.current
+    if (!ta) return
+    if (document.activeElement !== ta) ta.focus({ preventScroll: true })
+    ta.setSelectionRange(a, b)
+    readSel()
+  })
+  const pickColor = (c: FormatColor | null) => {
+    const [a, b] = selRef.current
+    if (b > a) {
+      commit(applyFormat(doc, a, b, 'c', c))
+      restoreSel(a, b)
+    } else chooseInk(c)
+  }
+  const toggleUnderline = () => {
+    const [a, b] = selRef.current
+    if (b <= a) return
+    commit(applyUnderline(doc, a, b, !underlinedAt(doc, a, b)))
+    restoreSel(a, b)
+  }
+
   const tone = dark ? 'dark' : 'light'
   const lines = useMemo(() => docLines(doc), [doc])
 
@@ -117,19 +143,19 @@ export default function LyricsFormatEditor({ value, onChange, placeholder, ariaL
     <div className={styles.root}>
       <div className={styles.strip} role="toolbar" aria-label="Cor da escrita">
         <div className={styles.group} role="group" aria-label="Cor com que escreves">
-          <span className={styles.groupLabel} aria-hidden="true">Escrever a</span>
+          <span className={styles.groupLabel} aria-hidden="true">{hasSel ? 'Pintar seleção' : 'Escrever a'}</span>
           {([null, ...FORMAT_COLOR_IDS] as (FormatColor | null)[]).map(id => {
             const name = id ? FORMAT_COLOR_LABELS[id] : (dark ? 'Branco' : 'Preto')
-            const on = ink === id
+            const on = hasSel ? selColor === id : ink === id
             return (
               <button
                 key={id ?? 'default'}
                 type="button"
                 className={`${styles.textBtn} ${on ? styles.btnOn : ''}`}
                 onPointerDown={keep}
-                onClick={() => chooseInk(id)}
+                onClick={() => pickColor(id)}
                 aria-pressed={on}
-                aria-label={`Escrever a ${name.toLowerCase()}`}
+                aria-label={hasSel ? `Pintar a ${name.toLowerCase()}` : `Escrever a ${name.toLowerCase()}`}
                 title={name}
               >
                 <span className={styles.textA} style={{ color: id ? textPal[id] : 'var(--text)' }}>A</span>
@@ -137,6 +163,21 @@ export default function LyricsFormatEditor({ value, onChange, placeholder, ariaL
               </button>
             )
           })}
+        </div>
+        <div className={styles.group}>
+          <button
+            type="button"
+            className={`${styles.clearBtn} ${selUnder ? styles.btnOn : ''}`}
+            onPointerDown={keep}
+            onClick={toggleUnderline}
+            disabled={!hasSel}
+            aria-pressed={selUnder}
+            aria-label="Sublinhar"
+            title={hasSel ? 'Sublinhar a seleção' : 'Seleciona texto para sublinhar'}
+          >
+            <span style={{ textDecoration: 'underline', textUnderlineOffset: '0.18em', fontWeight: 700 }} aria-hidden="true">S</span>
+            <span>Sublinhar</span>
+          </button>
         </div>
         <div className={`${styles.group} ${styles.groupEnd}`}>
           <button

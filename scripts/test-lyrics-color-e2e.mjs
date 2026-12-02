@@ -79,12 +79,19 @@ for (const theme of ['light', 'dark']) {
     await page.waitForTimeout(150)
     const afterUndo = await page.$eval('textarea[aria-label="Letra"]', t => t.value)
     ok(!afterUndo.includes('E saio já') && afterUndo.includes('Guardo as chaves todas'), `${theme}/${vname}: Desfazer tira o último passo`, afterUndo.split('\n').slice(3, 5))
+    // Texto JÁ escrito: selecionar, pintar e sublinhar
+    await selectWord(page, 'Guardo')
+    await page.locator('button[aria-label="Pintar a vermelho"]')[tap]()
+    await page.waitForTimeout(150)
+    await page.locator('button[aria-label="Sublinhar"]')[tap]()
+    await page.waitForTimeout(150)
     await page.evaluate(() => { const ta = document.querySelector('textarea[aria-label="Letra"]'); ta.setSelectionRange(0, 0); ta.blur() })
     await page.waitForTimeout(2600)
     const last = patches[patches.length - 1]
     const raw = last?.edited_lyrics ?? ''
     ok(/\{c:pink\} ?zinho ?\{\/c\}/.test(raw) && raw.includes('Acordo cedo'), `${theme}/${vname}: escrito a rosa gravado`, raw.split('\n')[1])
-    ok(/\{c:blue\} ?bem ?\{\/c\}/.test(raw) && /Guardo as chaves todas ?no/.test(raw) && !/\{c:[a-z]+\}[^{]*todas/.test(raw), `${theme}/${vname}: azul gravado e o normal sem cor`)
+    ok(/\{c:blue\} ?bem ?\{\/c\}/.test(raw) && /Guardo(\{\/[cu]\})* as chaves todas ?no/.test(raw) && !/\{c:[a-z]+\}[^{]*todas/.test(raw), `${theme}/${vname}: azul gravado e o normal sem cor`)
+    ok(/(\{u\}\{c:red\}|\{c:red\}\{u\})Guardo/.test(raw), `${theme}/${vname}: texto escrito pintado de vermelho e sublinhado`, raw.split('\n')[3])
     ok(raw.split('\n').length === original.split('\n').length, `${theme}/${vname}: mesmas linhas`)
     const ta = await page.$eval('textarea[aria-label="Letra"]', t => t.value)
     ok(!ta.includes('{'), `${theme}/${vname}: o editor mostra texto limpo`)

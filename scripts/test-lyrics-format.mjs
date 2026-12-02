@@ -22,7 +22,7 @@ build('lyricsFormat'); build('lyricsTiming')
 const F = await import(pathToFileURL(join(out, 'lyricsFormat.mjs')).href)
 const T = await import(pathToFileURL(join(out, 'lyricsTiming.mjs')).href)
 const { parseLyricsFormat: parse, serializeLyricsFormat: ser, stripLyricsFormat: strip, normalizeLyricsFormat: norm,
-  applyFormat, clearFormat, editFormattedText: edit, formatLines, formatAt, hasLyricsFormat } = F
+  applyFormat, clearFormat, editFormattedText: edit, formatLines, formatAt, hasLyricsFormat, applyUnderline, underlinedAt } = F
 
 let pass = 0, fail = 0
 const failures = []
@@ -102,6 +102,22 @@ test('palco: a sync compara com o texto limpo', () => {
   eq(lines.filter(l => l.kind === 'lyric').map(l => l.text), ['Acordo cedo', 'A rua inteira'], 'linhas de palco limpas')
   const sync = [{ text: 'Acordo cedo', time_ms: 1000 }, { text: 'A rua inteira', time_ms: 2000 }]
   eq(T.resolveStageTiming(lines, sync).mode, 'match', 'sync casa')
+})
+
+test('sublinhado', () => {
+  const raw = 'Levo o {u}casaco{/u} e {c:red}{u}fim{/u}{/c}'
+  eq(strip(raw), 'Levo o casaco e fim', 'texto limpo sem {u}')
+  eq(ser(parse(ser(parse(raw)))), 'Levo o {u}casaco{/u} e {u}{c:red}fim{/c}{/u}', 'ida e volta (forma canónica)')
+  let d = parse('Acordo cedo\nA rua')
+  d = applyUnderline(d, 7, 16, true)
+  eq(ser(d), 'Acordo {u}cedo{/u}\n{u}A ru{/u}a', 'sublinhado não atravessa a linha')
+  eq(underlinedAt(d, 7, 11), true, 'seleção sublinhada')
+  d = applyFormat(d, 0, 6, 'c', 'blue')
+  eq(ser(d), '{c:blue}Acordo{/c} {u}cedo{/u}\n{u}A ru{/u}a', 'pintar texto já escrito')
+  d = edit(d, 'Acordo cedinho\nA rua')
+  eq(ser(d), '{c:blue}Acordo{/c} {u}cedinho{/u}\n{u}A ru{/u}a', 'escrever dentro continua o sublinhado')
+  eq(ser(clearFormat(d, 0, d.text.length)), 'Acordo cedinho\nA rua', 'limpar tira tudo')
+  eq(formatLines('{u}a{/u}')[0][0], { text: 'a', color: null, hl: null, u: true }, 'pedaço sublinhado')
 })
 
 for (const f of failures) console.log(f)

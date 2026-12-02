@@ -4,6 +4,7 @@
    A letra continua a ser TEXTO, com uma marcação leve e legível:
      {c:pink}palavras{/c}     → cor do texto (rosa)
      {h:yellow}palavras{/h}   → marcador amarelo
+     {u}palavras{/u}          → sublinhado (na cor do próprio texto)
    As cores são ids da paleta (não hex) — cada sítio (folha clara,
    tema escuro, palco, PDF) escolhe o tom certo.
    Regras:
@@ -45,9 +46,11 @@ export interface FormattedDoc {
   text: string
   color: (FormatColor | null)[]
   hl: (FormatColor | null)[]
+  /** Sublinhado (na cor do texto) */
+  u: boolean[]
 }
 
-const TAG_RE = /\{(?:([ch]):([a-z]+)|\/([ch]))\}/g
+const TAG_RE = /\{(?:([ch]):([a-z]+)|\/([chu])|(u))\}/g
 
 /** Tem marcação? (atalho barato) */
 export function hasLyricsFormat(raw: string | null | undefined): boolean {
@@ -55,21 +58,23 @@ export function hasLyricsFormat(raw: string | null | undefined): boolean {
   TAG_RE.lastIndex = 0
   let m: RegExpExecArray | null
   while ((m = TAG_RE.exec(raw))) {
-    if (m[3] || isFormatColor(m[2])) return true
+    if (m[3] || m[4] || isFormatColor(m[2])) return true
   }
   return false
 }
 
 export function parseLyricsFormat(raw: string | null | undefined): FormattedDoc {
   const src = String(raw ?? '')
-  const doc: FormattedDoc = { text: '', color: [], hl: [] }
+  const doc: FormattedDoc = { text: '', color: [], hl: [], u: [] }
   if (!hasLyricsFormat(src)) {
     doc.text = src
     doc.color = new Array(src.length).fill(null)
     doc.hl = new Array(src.length).fill(null)
+    doc.u = new Array(src.length).fill(false)
     return doc
   }
   const stacks: Record<FormatKind, FormatColor[]> = { c: [], h: [] }
+  let uDepth = 0
   let text = ''
   const push = (chunk: string) => {
     for (let i = 0; i < chunk.length; i++) {
@@ -79,11 +84,14 @@ export function parseLyricsFormat(raw: string | null | undefined): FormattedDoc 
         // A marcação nunca passa de uma linha para a outra
         stacks.c.length = 0
         stacks.h.length = 0
+        uDepth = 0
         doc.color.push(null)
         doc.hl.push(null)
+        doc.u.push(false)
       } else {
         doc.color.push(stacks.c.length ? stacks.c[stacks.c.length - 1] : null)
         doc.hl.push(stacks.h.length ? stacks.h[stacks.h.length - 1] : null)
+        doc.u.push(uDepth > 0)
       }
     }
   }
@@ -94,7 +102,9 @@ export function parseLyricsFormat(raw: string | null | undefined): FormattedDoc 
     if (m[1] && !isFormatColor(m[2])) continue // etiqueta desconhecida: fica como texto
     push(src.slice(last, m.index))
     last = m.index + m[0].length
-    if (m[3]) stacks[m[3] as FormatKind].pop()
+    if (m[4]) uDepth++
+    else if (m[3] === 'u') uDepth = Math.max(0, uDepth - 1)
+    else if (m[3]) stacks[m[3] as FormatKind].pop()
     else stacks[m[1] as FormatKind].push(m[2] as FormatColor)
   }
   push(src.slice(last))
@@ -112,17 +122,21 @@ export function serializeLyricsFormat(doc: FormattedDoc): string {
   let out = ''
   let c: FormatColor | null = null
   let h: FormatColor | null = null
+  let u = false
   const t = doc.text
   for (let i = 0; i <= t.length; i++) {
     const ch = i < t.length ? t[i] : '\n'
     const nl = ch === '\n'
     const nc = nl ? null : doc.color[i] ?? null
     const nh = nl ? null : doc.hl[i] ?? null
+    const nu = nl ? false : !!doc.u?.[i]
     if (c !== nc && c) out += '{/c}'
+    if (u !== nu && u) out += '{/u}'
     if (h !== nh && h) out += '{/h}'
     if (h !== nh && nh) out += `{h:${nh}}`
+    if (u !== nu && nu) out += '{u}'
     if (c !== nc && nc) out += `{c:${nc}}`
-    c = nc; h = nh
+    c = nc; h = nh; u = nu
     if (i < t.length) out += ch
   }
   return out
@@ -148,9 +162,29 @@ export function applyFormat(doc: FormattedDoc, start: number, end: number, kind:
   return { ...doc, [key]: arr }
 }
 
+/** Sublinhar (ou tirar o sublinhado de) [start, end) */
+export function applyUnderline(doc: FormattedDoc, start: number, end: number, on: boolean): FormattedDoc {
+  const [a, b] = clampRange(doc, start, end)
+  const arr = (doc.u ?? new Array(doc.text.length).fill(false)).slice()
+  for (let i = a; i < b; i++) arr[i] = doc.text[i] === '\n' ? false : on
+  return { ...doc, u: arr }
+}
+
+/** Todo o texto (sem quebras) de [start, end) está sublinhado? */
+export function underlinedAt(doc: FormattedDoc, start: number, end: number): boolean {
+  const [a, b] = clampRange(doc, start, end)
+  let any = false
+  for (let i = a; i < b; i++) {
+    if (doc.text[i] === '\n') continue
+    if (!doc.u?.[i]) return false
+    any = true
+  }
+  return any
+}
+
 /** Limpar formatação de [start, end) */
 export function clearFormat(doc: FormattedDoc, start: number, end: number): FormattedDoc {
-  return applyFormat(applyFormat(doc, start, end, 'c', null), start, end, 'h', null)
+  return applyUnderline(applyFormat(applyFormat(doc, start, end, 'c', null), start, end, 'h', null), start, end, false)
 }
 
 /** Formatação comum a todo [start, end) (para marcar o botão ativo); null se mista / nenhuma */
@@ -186,19 +220,24 @@ export function editFormattedText(doc: FormattedDoc, next: string, ink?: FormatC
   // leva essa cor e nenhum marcador; sem `ink`, herda do carácter anterior
   const ic = ink !== undefined ? ink : inheritFrom >= 0 ? doc.color[inheritFrom] : null
   const ih = ink !== undefined ? null : inheritFrom >= 0 ? doc.hl[inheritFrom] : null
+  const iu = ink !== undefined ? false : inheritFrom >= 0 ? !!doc.u?.[inheritFrom] : false
   const mid = (v: FormatColor | null) => {
     const out: (FormatColor | null)[] = []
     for (let i = 0; i < insLen; i++) out.push(next[p + i] === '\n' ? null : v)
     return out
   }
+  const midU: boolean[] = []
+  for (let i = 0; i < insLen; i++) midU.push(next[p + i] === '\n' ? false : iu)
+  const uArr = doc.u ?? new Array(prev.length).fill(false)
   return {
     text: next,
     color: doc.color.slice(0, p).concat(mid(ic), doc.color.slice(prev.length - s)),
     hl: doc.hl.slice(0, p).concat(mid(ih), doc.hl.slice(prev.length - s)),
+    u: uArr.slice(0, p).concat(midU, uArr.slice(prev.length - s)),
   }
 }
 
-export interface FormatSegment { text: string; color: FormatColor | null; hl: FormatColor | null }
+export interface FormatSegment { text: string; color: FormatColor | null; hl: FormatColor | null; u?: boolean }
 
 /** Por linha (= stripLyricsFormat(raw).split('\n')), os pedaços com a mesma formatação */
 export function formatLines(raw: string | null | undefined): FormatSegment[][] {
@@ -213,8 +252,9 @@ export function docLines(doc: FormattedDoc): FormatSegment[][] {
     if (ch === '\n') { lines.push([]); cur = null; continue }
     const c = doc.color[i] ?? null
     const h = doc.hl[i] ?? null
-    if (cur && cur.color === c && cur.hl === h) cur.text += ch
-    else { cur = { text: ch, color: c, hl: h }; lines[lines.length - 1].push(cur) }
+    const u = !!doc.u?.[i]
+    if (cur && cur.color === c && cur.hl === h && !!cur.u === u) cur.text += ch
+    else { cur = u ? { text: ch, color: c, hl: h, u } : { text: ch, color: c, hl: h }; lines[lines.length - 1].push(cur) }
   }
   return lines
 }
@@ -239,16 +279,27 @@ function hexRgba(hex: string, a: number): string {
 
 /** Estilo inline de um pedaço (cor do texto e/ou fundo do marcador) */
 export function segmentStyle(
-  seg: { color: FormatColor | null; hl: FormatColor | null },
+  seg: { color: FormatColor | null; hl: FormatColor | null; u?: boolean },
   tone: FormatTone,
   hlAlpha?: (hex: string) => number,
-): { color?: string; backgroundColor?: string } | undefined {
-  if (!seg.color && !seg.hl) return undefined
-  const st: { color?: string; backgroundColor?: string } = {}
+): { color?: string; backgroundColor?: string; textDecoration?: string; textDecorationThickness?: string; textUnderlineOffset?: string } | undefined {
+  if (!seg.color && !seg.hl && !seg.u) return undefined
+  const st: { color?: string; backgroundColor?: string; textDecoration?: string; textDecorationThickness?: string; textUnderlineOffset?: string } = {}
+  if (seg.u) {
+    // Sublinhado na cor do texto; offset/espessura em em (escala com o A+)
+    st.textDecoration = 'underline'
+    st.textDecorationThickness = '0.08em'
+    st.textUnderlineOffset = '0.14em'
+  }
   if (seg.color) st.color = (tone === 'dark' ? TEXT_COLORS_DARK : TEXT_COLORS_LIGHT)[seg.color]
   if (seg.hl) {
     const hex = HIGHLIGHT_COLORS[seg.hl]
     st.backgroundColor = hexRgba(hex, hlAlpha ? hlAlpha(hex) : tone === 'dark' ? HL_ALPHA_DARK : HL_ALPHA_LIGHT)
   }
   return st
+}
+
+/** O pedaço tem formatação visível (cor, marcador ou sublinhado)? */
+export function isStyledSegment(sg: { color: FormatColor | null; hl: FormatColor | null; u?: boolean }): boolean {
+  return !!(sg.color || sg.hl || sg.u)
 }
