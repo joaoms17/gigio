@@ -42,12 +42,34 @@ export interface MeasuredLayout extends LayoutModel {
 const EMPTY: readonly Box[] = []
 const r2 = (v: number) => Math.round(v * 100) / 100
 
-/** O nó de texto da linha: filho direto (num rótulo de secção os traços são ::before/::after) */
-function textNodeOf(el: Element): Text | null {
-  for (let n = el.firstChild; n; n = n.nextSibling) {
-    if (n.nodeType === 3 && (n as Text).data.length > 0) return n as Text
+/**
+ * O texto da linha: os nós de texto dela, por ordem (num rótulo de secção os
+ * traços são ::before/::after). Normalmente um só, filho direto; com cor de
+ * texto / marcador da letra (src/lib/lyricsFormat) são vários, dentro de
+ * <span>s — os offsets contam no texto concatenado (= linha sem marcação).
+ */
+interface LineText { nodes: Text[]; starts: number[]; data: string }
+function textNodeOf(el: Element): LineText | null {
+  const nodes: Text[] = []
+  const starts: number[] = []
+  let data = ''
+  const walk = (p: Node) => {
+    for (let n = p.firstChild; n; n = n.nextSibling) {
+      if (n.nodeType === 3) {
+        const t = (n as Text).data
+        if (!t.length) continue
+        nodes.push(n as Text); starts.push(data.length); data += t
+      } else if (n.nodeType === 1) walk(n)
+    }
   }
-  return null
+  walk(el)
+  return nodes.length ? { nodes, starts, data } : null
+}
+/** Nó + offset do carácter `c` da linha */
+function locate(t: LineText, c: number): [Text, number] {
+  let i = t.nodes.length - 1
+  while (i > 0 && t.starts[i] > c) i--
+  return [t.nodes[i], c - t.starts[i]]
 }
 
 /** Alfa de uma cor calculada (rgb()/rgba()); 1 se não diz */
@@ -86,7 +108,7 @@ export function measureLayout(container: HTMLElement | null, base: HTMLElement |
   const bRect = block === container ? cRect : block.getBoundingClientRect()
 
   const range = document.createRange()
-  const nodes = new Map<number, Text>()
+  const nodes = new Map<number, LineText>()
   const texts = new Map<number, string>()
   const rowMap = new Map<number, Box[]>()
   const lines: number[] = []
@@ -100,7 +122,9 @@ export function measureLayout(container: HTMLElement | null, base: HTMLElement |
     if (!Number.isInteger(ln) || ln < 0 || nodes.has(ln)) continue
     const node = textNodeOf(el)
     if (!node) continue
-    range.selectNodeContents(node)
+    const lastNode = node.nodes[node.nodes.length - 1]
+    range.setStart(node.nodes[0], 0)
+    range.setEnd(lastNode, lastNode.data.length)
     // Uma caixa por linha de ecrã; as de largura 0 (espaços colapsados) saem
     const rows = mergeRowRects(range.getClientRects()).map(b => shifted(b, ox, oy) as Box)
     if (!rows.length) continue
@@ -147,8 +171,10 @@ export function measureLayout(container: HTMLElement | null, base: HTMLElement |
     if (hit !== undefined) return hit
     let box: Box | null = null
     try {
-      range.setStart(node, c)
-      range.setEnd(node, c + 1)
+      const [sn, so] = locate(node, c)
+      range.setStart(sn, so)
+      if (so + 1 <= sn.data.length) range.setEnd(sn, so + 1)
+      else { const [en, eo] = locate(node, c + 1); range.setEnd(en, eo) }
       // O normal: um carácter = uma caixa, e a união é essa caixa (mais
       // barato do que a lista). Mais alta do que uma row = duas caixas (ex.:
       // na quebra) → a lista, e fica a mais larga

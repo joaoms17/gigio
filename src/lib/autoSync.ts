@@ -5,6 +5,7 @@
 import { supabase } from './supabase'
 import { searchLrclib, getLrclibLyrics } from './lrclib'
 import { matchExternalSync, normalizeLyric } from './lyricsTiming'
+import { stripLyricsFormat } from './lyricsFormat'
 import { patchSongInCopies } from './offline/store'
 import type { LyricLine, Song } from '../types'
 
@@ -34,7 +35,7 @@ export async function autoSyncSong(
   userId: string,
 ): Promise<AutoSyncResult> {
   try {
-    const written = (song.edited_lyrics ?? song.lyrics ?? '').trim()
+    const written = stripLyricsFormat(song.edited_lyrics ?? song.lyrics ?? '').trim()
     const editorLines = written.split(/\r\n?|\n/).filter(l => l.trim())
     let chosen: LyricLine[] | null = null
     for (const r of await candidates(song)) {

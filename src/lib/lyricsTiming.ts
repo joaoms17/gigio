@@ -10,6 +10,7 @@
  * Por isso cada entrada do sync é emparelhada com uma linha da letra pelo
  * texto (normalizado / parecido), por ordem e sem o tempo andar para trás.
  */
+import { hasLyricsFormat, parseLyricsFormat, stripLyricsFormat, type FormatSegment } from './lyricsFormat'
 
 /**
  * lyric — linha cantada; mark — só símbolos ("—", "...", "♪"): desenhada
@@ -34,6 +35,12 @@ export interface StageLine {
    * Um '\r' sozinho também parte a linha no palco, mas fica com o mesmo src
    */
   src: number
+  /**
+   * Cor do texto / marcador (src/lib/lyricsFormat) do texto desenhado —
+   * text.trimStart(), pela mesma ordem. Só existe com formatação; `text` já
+   * vem sempre sem marcação (é com ele que se compara a sync).
+   */
+  segs?: FormatSegment[]
 }
 
 /** Entrada gravada em lyric_syncs.lines */
@@ -99,13 +106,37 @@ function indentColumns(line: string): number {
  * conta); só se retiram as vazias no início e no fim. Fins de linha: `\n`,
  * `\r\n` e `\r` sozinho (CR clássico) — o mesmo que o editor de sync parte.
  */
-export function parseStageLines(text: string | null | undefined): StageLine[] {
+export function parseStageLines(formatted: string | null | undefined): StageLine[] {
+  // A marcação de cor sai já aqui: o texto de cada linha é o limpo
+  const doc = hasLyricsFormat(formatted) ? parseLyricsFormat(formatted) : null
+  const text = doc ? doc.text : formatted
   // src conta só os '\n' (o LyricsView parte o texto cru por '\n'): as partes
   // de um '\r' sozinho ficam com o src da linha em que estão
-  const raw: { line: string; src: number }[] = []
+  const raw: { line: string; src: number; at: number }[] = []
+  let at = 0
   ;(text ?? '').split('\n').forEach((piece, src) => {
-    for (const part of piece.replace(/\r$/, '').split('\r')) raw.push({ line: part, src })
+    let pos = at
+    for (const part of piece.replace(/\r$/, '').split('\r')) {
+      raw.push({ line: part, src, at: pos })
+      pos += part.length + 1
+    }
+    at += piece.length + 1
   })
+  const segsOf = (i: number, line: string): FormatSegment[] | undefined => {
+    if (!doc) return undefined
+    const lead = line.length - line.trimStart().length
+    const from = raw[i].at + lead
+    const to = raw[i].at + line.length
+    const segs: FormatSegment[] = []
+    for (let k = from; k < to; k++) {
+      const c = doc.color[k] ?? null
+      const h = doc.hl[k] ?? null
+      const last = segs[segs.length - 1]
+      if (last && last.color === c && last.hl === h) last.text += doc.text[k]
+      else segs.push({ text: doc.text[k], color: c, hl: h })
+    }
+    return segs.some(sg => sg.color || sg.hl) ? segs : undefined
+  }
   let start = 0
   let end = raw.length
   while (start < end && raw[start].line.trim() === '') start++
@@ -125,7 +156,8 @@ export function parseStageLines(text: string | null | undefined): StageLine[] {
       continue
     }
     const kind: StageLineKind = normalizeLyric(t) === '' ? 'mark' : 'lyric'
-    out.push({ kind, text: line, indent: indentColumns(line), src })
+    const segs = segsOf(i, line)
+    out.push(segs ? { kind, text: line, indent: indentColumns(line), src, segs } : { kind, text: line, indent: indentColumns(line), src })
   }
   return out
 }
@@ -140,7 +172,7 @@ export function stageLyricsText(
   syncLines: readonly SyncEntry[] | null | undefined,
 ): string {
   const text = written ?? ''
-  if (text.trim() !== '' || !syncLines || syncLines.length === 0) return text
+  if (stripLyricsFormat(text).trim() !== '' || !syncLines || syncLines.length === 0) return text
   return syncLines.map(e => (e?.text ?? '').replace(/\s+$/, '')).join('\n')
 }
 

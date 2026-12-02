@@ -610,7 +610,8 @@ async function openConcert(page, nPaths = 4, { setlist = SETLIST_ID, withText = 
   await page.goto(`${BASE}/setlist/${setlist}/concert`, { waitUntil: 'networkidle' })
   const key = await page.waitForSelector('button[aria-label="Anotações de ensaio"]', { timeout: 8000 }).catch(() => null)
   if (!ok(!!key, 'concerto: a tecla "Anotações de ensaio" aparece')) return false
-  await key.click()
+  // A vista escolhida fica lembrada (viewPref): só tocar se ainda não está nas anotações
+  if (await key.getAttribute('aria-pressed') !== 'true') await key.click()
   await page.waitForSelector(withText ? `${CONCERT} [data-ln]` : CONCERT)
   const drawn = await page.waitForFunction(([root, n]) => document.querySelector(root)?.querySelectorAll('svg > path').length === n,
     [CONCERT, nPaths], { timeout: 8000 }).then(() => true, () => false)
@@ -696,7 +697,7 @@ const anchoredLns = enc => {
 // ── Marcador (cenário H): payload, medição e asserções ─────────────────────
 const HL_KEY = `gigio_ann_u_u1_${HL_ID}`
 // Cores do marcador (SongPage: HL_COLORS) — gravadas opacas em cada destaque
-const HC = { amarelo: '#FFE01A', verde: '#5CE65C', rosa: '#FF5FAF', azul: '#3DB8FF', laranja: '#FF9A1F' }
+const HC = { vermelho: '#FF4A4A', amarelo: '#FFE01A', verde: '#5CE65C', rosa: '#FF5FAF', azul: '#3DB8FF', laranja: '#FF9A1F' }
 // Largura do traço livre de marcador (em)
 const HL_INK_EM = 0.9
 const MARKER = 'svg[data-ann="marcador"]'
@@ -1715,7 +1716,7 @@ try {
   }, TOOLS)
   ok(Object.values(fita.tamanhos).every(([w, h]) => w >= 44 && h >= 44), 'H1 fita: Caneta, Marcador e Borracha com alvo ≥44px no tablet', fita.tamanhos)
   ok(fita.rótulos.join() === TOOLS.join() && fita.ícone, 'H1 fita: ícone (traço, currentColor) + rótulo curto', { rótulos: fita.rótulos, ícone: fita.ícone })
-  ok(JSON.stringify(fita.cores) === JSON.stringify([['Marcador amarelo', 'true'], ['Marcador verde', 'false'], ['Marcador rosa', 'false'], ['Marcador azul', 'false'], ['Marcador laranja', 'false']]) && fita.caneta === 0,
+  ok(JSON.stringify(fita.cores) === JSON.stringify([['Marcador vermelho', 'false'], ['Marcador amarelo', 'true'], ['Marcador verde', 'false'], ['Marcador rosa', 'false'], ['Marcador azul', 'false'], ['Marcador laranja', 'false']]) && fita.caneta === 0,
     'H1 fita: com o Marcador as amostras passam às cores do marcador (amarelo por omissão)', { cores: fita.cores, coresDaCaneta: fita.caneta })
   ok(fita.espessuras.every(d => d === true), 'H1 fita: espessuras desativadas com o Marcador', fita.espessuras)
   ok(Math.abs(await stripH() - strip0) < 0.5, 'H1 fita: a fita não muda de altura ao trocar de ferramenta', { antes: strip0, depois: await stripH() })

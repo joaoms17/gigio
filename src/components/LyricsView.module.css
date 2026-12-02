@@ -74,3 +74,10 @@
 .root[data-metrics='tablet'] .section::before,
 .root[data-metrics='tablet'] .section::after { width: 28px; }
 .root[data-metrics] .section:first-child { margin-top: 0; }
+
+/* Cor do texto / marcador escritos no Editar (src/lib/lyricsFormat) */
+.fmt {
+  border-radius: 3px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}

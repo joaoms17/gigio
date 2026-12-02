@@ -1524,3 +1524,10 @@ button.rowMain:active { background: rgba(255, 255, 255, 0.08); }
   .sheet,
   .sheetBackdrop { animation: none; }
 }
+
+/* Cor do texto / marcador escritos no Editar (src/lib/lyricsFormat) */
+.fmtSeg {
+  border-radius: 4px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}

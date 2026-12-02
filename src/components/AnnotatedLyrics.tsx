@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { flushSync } from 'react-dom'
-import LyricsView, { withAlpha } from './LyricsView'
+import LyricsView, { withAlpha, toneOfBg } from './LyricsView'
+import { stripLyricsFormat } from '../lib/lyricsFormat'
 import { LegacyReference } from './AnnotationLayer'
 import { LEGACY_PULL_WAIT_MS, cachedLegacy, fetchAnnotations, legacyKey, loadAnnotations } from '../lib/annotations/storage'
 import {
-  marginGutter, payloadHasStrokes, readPayload, rebaseStrokes, unionById,
+  marginGutter, markerAlpha, payloadHasStrokes, readPayload, rebaseStrokes, unionById,
   type AnchoredStroke, type AnnItem, type ParsedPayload,
 } from '../lib/annotations/anchor'
 import { isLikelyOffline } from '../lib/offline/net'
@@ -41,7 +42,7 @@ function legacyOf(p: ParsedPayload | null): ParsedPayload | null {
  * local ganha sempre e escondia as versões mais novas de outros aparelhos.
  */
 export default function AnnotatedLyrics({
-  songId, lyrics, userId, cloudCopy, bgColor, textColor, activeLine, accentColor, fontSize, lineHeight,
+  songId, lyrics: formatted, userId, cloudCopy, bgColor, textColor, activeLine, accentColor, fontSize, lineHeight,
   noPadding = false,
 }: {
   songId: string; lyrics: string; userId?: string
@@ -51,6 +52,13 @@ export default function AnnotatedLyrics({
   fontSize?: number; lineHeight?: number
   noPadding?: boolean
 }) {
+  // As anotações ancoram ao texto LIMPO; a cor da letra vai só para o LyricsView
+  const lyrics = useMemo(() => stripLyricsFormat(formatted), [formatted])
+  const fmtTone = useMemo(() => toneOfBg(bgColor), [bgColor])
+  const fmtAlpha = useCallback(
+    (hex: string) => markerAlpha(hex, bgColor, textColor, fontSize),
+    [bgColor, textColor, fontSize],
+  )
   const padH = noPadding ? 0 : PAD_H
   const padV = noPadding ? 0 : PAD_V
   const innerRef = useRef<HTMLDivElement>(null)
@@ -210,7 +218,8 @@ export default function AnnotatedLyrics({
             à frente do fundo; a faixa da linha ativa passa para trás dele */}
         <div ref={innerRef} className={styles.host}>
           <LyricsView
-            lyrics={lyrics} activeLine={activeLine} accent={accentColor}
+            lyrics={formatted} activeLine={activeLine} accent={accentColor}
+            tone={fmtTone} hlAlpha={bgColor ? fmtAlpha : undefined}
             fontSize={fontSize} lineHeight={lineHeight} gutter={view.gutter}
           />
           {view.paths.length > 0 && (

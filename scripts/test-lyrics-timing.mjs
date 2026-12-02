@@ -18,9 +18,9 @@ const esbuild = require(join(root, 'node_modules/esbuild'))
 
 const out = mkdtempSync(join(tmpdir(), 'lyrics-timing-'))
 process.on('exit', () => rmSync(out, { recursive: true, force: true }))
-const src = readFileSync(join(root, 'src/lib/lyricsTiming.ts'), 'utf8')
-const { code } = esbuild.transformSync(src, { loader: 'ts', format: 'esm', target: 'es2022' })
-writeFileSync(join(out, 'lyricsTiming.mjs'), code)
+// Bundle: o lyricsTiming importa o lyricsFormat (marcação de cor)
+const { outputFiles } = esbuild.buildSync({ entryPoints: [join(root, 'src/lib/lyricsTiming.ts')], bundle: true, format: 'esm', target: 'es2022', write: false })
+writeFileSync(join(out, 'lyricsTiming.mjs'), outputFiles[0].text)
 const T = await import(pathToFileURL(join(out, 'lyricsTiming.mjs')).href)
 const {
   parseStageLines, normalizeLyric, lineSimilarity, mapSyncToLyrics, mapSyncByOrder,

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { useParams, useNavigate, useLocation } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../hooks/useAuth'
@@ -6,7 +6,7 @@ import { useOnline } from '../../hooks/useNetworkStatus'
 import { transposeChordsText } from '../../lib/transpose'
 import AnnotatedLyrics from '../../components/AnnotatedLyrics'
 import { fetchAnnotations, loadAnnotations } from '../../lib/annotations/storage'
-import { payloadHasVisible, readPayload } from '../../lib/annotations/anchor'
+import { markerAlpha, payloadHasVisible, readPayload } from '../../lib/annotations/anchor'
 import { isLikelyOffline, runQuery } from '../../lib/offline/net'
 import { applyPendingOrder, savedAtLabel, type OfflineAnnotation, type OfflineConcert } from '../../lib/offline/logic'
 import {
@@ -15,7 +15,8 @@ import {
 import { fetchConcert, fetchTheme, sendOrder } from '../../lib/offline/sync'
 import { useConfirm } from '../../components/ConfirmDialog'
 import { useToast } from '../../components/Toast'
-import { parseRgb, withAlpha } from '../../components/LyricsView'
+import { parseRgb, withAlpha, toneOfBg } from '../../components/LyricsView'
+import { segmentStyle, stripLyricsFormat } from '../../lib/lyricsFormat'
 import type { SetlistSong, Song, ConcertTheme, LyricLine } from '../../types'
 import styles from './ConcertPage.module.css'
 import { DEFAULT_CONCERT_THEME, normalizeConcertTheme } from '../../lib/concertTheme'
@@ -422,6 +423,16 @@ export default function ConcertPage() {
   // desenham-se as linhas do sync — antes "Sem letra" com a sync carregada.
   const lyricsText = stageLyricsText(currentSong?.edited_lyrics ?? currentSong?.lyrics, syncLines)
   const stageLines = useMemo(() => parseStageLines(lyricsText), [lyricsText])
+  // Cor do texto / marcador escritos no Editar: tinta clara ou escura conforme
+  // o fundo do palco; o marcador com a opacidade que mantém a letra legível
+  const stageTone = toneOfBg(theme.bg) ?? 'dark'
+  const stageText = (line: StageLine): ReactNode => {
+    if (!line.segs) return line.text.trimStart()
+    return line.segs.map((sg, k) => {
+      const st = segmentStyle(sg, stageTone, hex => Math.max(0.22, markerAlpha(hex, theme.bg, theme.active_color, displayFontSize)))
+      return st ? <span key={k} className={styles.fmtSeg} style={st}>{sg.text}</span> : sg.text
+    })
+  }
   const songDurMs = currentSong?.duration_sec ? currentSong.duration_sec * 1000 : undefined
   const timing = useMemo(
     () => resolveStageTiming(stageLines, syncLines, songDurMs),
@@ -787,7 +798,7 @@ export default function ConcertPage() {
     // Anotações: as deste aparelho e a cópia da cloud decidem logo (ver
     // hasAnnotations); com rede pergunta-se à cloud, que manda quando responde
     const songId = song.id
-    const songLyrics = song.edited_lyrics ?? song.lyrics ?? ''
+    const songLyrics = stripLyricsFormat(song.edited_lyrics ?? song.lyrics ?? '')
     if (userId && !payloadHasVisible(loadAnnotations(songId, userId), songLyrics) && !isLikelyOffline()) {
       fetchAnnotations(songId, userId).then(r => {
         if (alive && r.ok) setAnnNet(m => ({ ...m, [songId]: payloadHasVisible(r.payload, songLyrics) }))
@@ -1531,7 +1542,7 @@ export default function ConcertPage() {
   // Anotações desta música: as deste aparelho; senão o que a cloud disse
   // agora; sem resposta dela (sem rede), a cópia da cloud guardada com o
   // concerto. Os órfãos de uma letra editada não contam — estão escondidos
-  const annLyrics = currentSong?.edited_lyrics ?? currentSong?.lyrics ?? ''
+  const annLyrics = stripLyricsFormat(currentSong?.edited_lyrics ?? currentSong?.lyrics ?? '')
   const annLocal = useMemo(
     () => !!currentSong && payloadHasVisible(loadAnnotations(currentSong.id, userId), annLyrics),
     [currentSong?.id, annLyrics, userId],
@@ -2127,7 +2138,7 @@ export default function ConcertPage() {
                       style={indentVars(line)}
                       onClick={e => tapLine(i, e)}
                     >
-                      {line.text.trimStart()}
+                      {stageText(line)}
                       {flashEl}
                     </div>
                   )
@@ -2161,7 +2172,7 @@ export default function ConcertPage() {
                       className={`${styles.lyricLine} ${styles.isStatic}`}
                       style={indentVars(line)}
                     >
-                      {line.text.trimStart()}
+                      {stageText(line)}
                     </div>
                   )
                 })}

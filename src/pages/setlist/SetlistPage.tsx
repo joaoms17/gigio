@@ -17,6 +17,7 @@ import { supabase } from '../../lib/supabase'
 import ExportPdfSheet from '../../components/ExportPdfSheet'
 import type { PdfData, PdfKind } from '../../lib/pdfExport'
 import { fmtSection } from '../../components/LyricsView'
+import { formatLines, segmentStyle } from '../../lib/lyricsFormat'
 import { useAuth } from '../../hooks/useAuth'
 import { useOnline } from '../../hooks/useNetworkStatus'
 import { idbAvailable, idbStatus } from '../../lib/offline/idb'
@@ -191,7 +192,11 @@ function SortableSongRow({ ss, index, last, selected, readOnly, onSelect, onEdit
 }
 
 /** Pré-visualização de letra: secções [X] como rótulos mono, linhas vazias como respiro */
-function PreviewLyrics({ text }: { text: string }) {
+function PreviewLyrics({ text: formatted }: { text: string }) {
+  // Com cor do texto / marcador (Editar): texto limpo + <span>s coloridos
+  const fmt = formatLines(formatted)
+  const text = fmt.map(l => l.map(sg => sg.text).join('')).join('\n')
+  const tone = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light'
   return (
     <>
       {text.split('\n').map((line, i) => {
@@ -203,7 +208,16 @@ function PreviewLyrics({ text }: { text: string }) {
           </div>
         )
         if (t === '') return <div key={i} className={styles.previewBreak} />
-        return <div key={i} className={styles.previewLine}>{line}</div>
+        return (
+          <div key={i} className={styles.previewLine}>
+            {fmt[i].some(sg => sg.color || sg.hl)
+              ? fmt[i].map((sg, k) => {
+                  const st = segmentStyle(sg, tone)
+                  return st ? <span key={k} style={{ ...st, borderRadius: 3 }}>{sg.text}</span> : sg.text
+                })
+              : line}
+          </div>
+        )
       })}
     </>
   )
