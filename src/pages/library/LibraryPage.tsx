@@ -11,6 +11,8 @@ import { useAuth } from '../../hooks/useAuth'
 import { useOnline } from '../../hooks/useNetworkStatus'
 import { runQuery } from '../../lib/offline/net'
 import type { Song } from '../../types'
+import { CountUp, IconSwap, useFlipList, useRubberBand } from '../../lib/motion'
+import { useHiddenSongs } from '../../lib/pendingDeletes'
 import styles from './LibraryPage.module.css'
 
 type FilterChip = 'all' | 'sync' | 'edited'
@@ -173,9 +175,44 @@ export default function LibraryPage() {
     setSelection(new Set())
   }
 
+  // A sair (apagar): animam antes de saírem da lista
+  const [leaving, setLeaving] = useState<Set<string>>(() => new Set())
+
   async function bulkDelete(only?: string[]) {
     const ids = only ?? [...selection]
     if (ids.length === 0) return
+    // Até 30: sem pergunta — saem já e o aviso tem "Anular"; só se apagam
+    // de vez quando o aviso sai. Muitas de uma vez continuam a pedir confirmação.
+    if (ids.length <= 30) {
+      const idSet = new Set(ids)
+      const removed = songs.filter(s => idSet.has(s.id))
+      setLeaving(idSet)
+      if (selecting) exitSelectMode()
+      setTimeout(() => {
+        setSongs(prev => prev.filter(s => !idSet.has(s.id)))
+        setLeaving(new Set())
+      }, 260)
+      const label = removed.length === 1
+        ? `«${removed[0].title}» apagada`
+        : `${removed.length} músicas apagadas`
+      toast(label, {
+        action: {
+          label: 'Anular',
+          // Voltam ao mesmo sítio (a lista ordena-se sozinha)
+          onClick: () => setSongs(prev => [...prev, ...removed.filter(r => !prev.some(p => p.id === r.id))]),
+        },
+        onExpire: async () => {
+          const res = await deleteSongsChunked(ids)
+          const failMsg = deleteFailureMessage(res)
+          if (failMsg) {
+            const failed = new Set(res.failed)
+            setSongs(prev => [...prev, ...removed.filter(r => failed.has(r.id) && !prev.some(p => p.id === r.id))])
+            toast(failMsg, { type: 'error' })
+          }
+        },
+      })
+      return
+    }
     const used = await setlistsUsing(ids)
     const usedList = `${used.slice(0, 4).join(', ')}${used.length > 4 ? '…' : ''}`
     // Eliminar é destrutivo e só vive no modo "Selecionar" — com uma única
@@ -216,7 +253,9 @@ export default function LibraryPage() {
   // All tags present in the library (for the tag filter row)
   const allTags = [...new Set(songs.flatMap(s => s.tags ?? []))].sort()
 
+  const hiddenSongs = useHiddenSongs()
   const filtered = songs
+    .filter(s => !hiddenSongs.has(s.id))
     .filter(s =>
       s.title.toLowerCase().includes(search.toLowerCase()) ||
       s.artist.toLowerCase().includes(search.toLowerCase())
@@ -232,6 +271,15 @@ export default function LibraryPage() {
       if (sort === 'recent') return (b.updated_at ?? '').localeCompare(a.updated_at ?? '')
       return a.title.localeCompare(b.title)
     })
+
+  // Ordenar / filtrar: cada linha desliza até à nova posição
+  const flipRef = useFlipList<HTMLDivElement>([filtered.map(s => s.id).join('|')])
+  const rubberRef = useRubberBand<HTMLDivElement>()
+  const listRef = useCallback((el: HTMLDivElement | null) => {
+    rowsRef(el)
+    flipRef.current = el
+    rubberRef(el)
+  }, [rowsRef, flipRef, rubberRef])
 
   const allFilteredSelected = filtered.length > 0 && filtered.every(s => selection.has(s.id))
   const hasFilters = !!search || chip !== 'all' || !!tagFilter
@@ -273,8 +321,8 @@ export default function LibraryPage() {
     ? 'A carregar…'
     : offline ? 'Sem ligação'
     : filtered.length !== songs.length
-      ? `${filtered.length} de ${songs.length} ${plural(songs.length)}`
-      : `${songs.length} ${plural(songs.length)}`
+      ? <><CountUp value={filtered.length} /> de <CountUp value={songs.length} /> {plural(songs.length)}</>
+      : <><CountUp value={songs.length} /> {plural(songs.length)}</>
 
   const colsClass = `${styles.cols} ${selecting ? styles.colsSelecting : ''}`
 
@@ -293,7 +341,7 @@ export default function LibraryPage() {
             aria-pressed={selecting}
             onClick={() => selecting ? exitSelectMode() : setSelecting(true)}
           >
-            {selecting ? <IconX /> : <IconSelect />}
+            <IconSwap swapKey={selecting ? 'x' : 'sel'}>{selecting ? <IconX /> : <IconSelect />}</IconSwap>
             <span>{selecting ? 'Cancelar' : 'Selecionar'}</span>
           </button>
           {!selecting && (
@@ -442,7 +490,7 @@ export default function LibraryPage() {
             )}
           </div>
         ) : (
-          <div ref={rowsRef} className={`${styles.rows} ${styles.rowsScroll}`}>
+          <div ref={listRef} className={`${styles.rows} ${styles.rowsScroll}`}>
             {filtered.map(song => {
               const isSelected = selection.has(song.id)
               const keyChip = song.performance_key ?? song.original_key
@@ -450,7 +498,8 @@ export default function LibraryPage() {
               return (
                 <div
                   key={song.id}
-                  className={`${styles.row} ${colsClass} ${selecting && isSelected ? styles.rowSelected : ''}`}
+                  data-flip-key={song.id}
+                  className={`${styles.row} ${colsClass} ${selecting && isSelected ? styles.rowSelected : ''} ${leaving.has(song.id) ? 'item-leave' : ''}`}
                   role="button"
                   tabIndex={0}
                   aria-pressed={selecting ? isSelected : undefined}

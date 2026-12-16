@@ -478,9 +478,8 @@
 /* Opção ativa: --seg-active (publicado pelo Layout) é sempre MAIS CLARO do
    que o trilho nos dois temas — no escuro --surface ficava um "buraco" */
 .segBtnActive {
-  background: var(--seg-active, var(--surface));
+  /* o fundo é o indicador que desliza (src/lib/motion.tsx) */
   color: var(--text);
-  box-shadow: 0 0 0 1px var(--border);
 }
 @media (hover: hover) {
   .segBtn:not(.segBtnActive):hover { color: var(--text); }
@@ -745,9 +744,8 @@
 .annTool:active:not(:disabled) { background: var(--surface-3); }
 /* Ativa: fundo --surface-3 + traço de sinal em baixo */
 .annToolOn {
-  background: var(--surface-3);
+  /* o traço é o indicador que desliza (src/lib/motion.tsx) */
   color: var(--text);
-  box-shadow: inset 0 -3px 0 var(--accent);
 }
 /* Não se aplica à ferramenta atual (espessuras com o marcador): fica no
    sítio, esbatida — a fita não muda de tamanho */

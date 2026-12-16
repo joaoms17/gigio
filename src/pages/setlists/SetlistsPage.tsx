@@ -8,6 +8,7 @@ import { runQuery } from '../../lib/offline/net'
 import { sortIndex, type OfflineIndexEntry } from '../../lib/offline/logic'
 import { listConcerts, onOfflineChange } from '../../lib/offline/store'
 import { prefetchUpcoming } from '../../lib/offline/sync'
+import { CountUp } from '../../lib/motion'
 import styles from './SetlistsPage.module.css'
 import { mapLegacyProjectColor } from '../../lib/projectColor'
 import { concertWhen, isUpcoming, compareUpcoming, comparePast, type ConcertWhen } from '../../lib/concertWhen'
@@ -316,6 +317,7 @@ export default function SetlistsPage() {
     return (
       <div
         key={s.id}
+        data-spotlight
         className={[
           styles.row,
           isToday && styles.rowToday,
@@ -421,6 +423,7 @@ export default function SetlistsPage() {
             </button>
             {!isEmpty && (
               <button
+                data-magnetic
                 className={`${styles.primaryBtn} ${online ? '' : styles.isOff}`}
                 onClick={createConcert}
                 aria-disabled={!online || undefined}
@@ -495,7 +498,7 @@ export default function SetlistsPage() {
             {(sections.upcomingCount > 0 || !searching) && (
               <section className={styles.section} aria-labelledby="concerts-upcoming">
                 <h2 id="concerts-upcoming" className={styles.sectionHead}>
-                  Próximos<span className={styles.sectionCount}> ({sections.upcomingCount})</span>
+                  Próximos<span className={styles.sectionCount}> (<CountUp value={sections.upcomingCount} />)</span>
                 </h2>
                 {sections.upcomingCount === 0 ? (
                   /* Só a frase: o CTA "Novo concerto" já está no cabeçalho, logo acima */

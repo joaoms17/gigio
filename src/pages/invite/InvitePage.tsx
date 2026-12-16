@@ -19,6 +19,7 @@ import {
   savePendingInvite,
 } from '../../lib/invites'
 import { mapLegacyProjectColor } from '../../lib/projectColor'
+import { IconSwap } from '../../lib/motion'
 import styles from './InvitePage.module.css'
 import Wordmark from '../../components/Wordmark'
 
@@ -363,7 +364,7 @@ export default function InvitePage() {
       return (
         <Shell>
           <div className={`${styles.stateIcon} ${member ? styles.stateSuccess : styles.stateError}`}>
-            {member ? <IconCheck /> : <IconX />}
+            <IconSwap swapKey={member ? 'ok' : 'x'}>{member ? <IconCheck /> : <IconX />}</IconSwap>
           </div>
           <h1 className={styles.title}>{inviteProblem.title}</h1>
           <p className={styles.sub}>{inviteProblem.message}</p>

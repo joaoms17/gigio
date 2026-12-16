@@ -3,13 +3,22 @@ import styles from './Toast.module.css'
 
 type ToastType = 'success' | 'error'
 
-interface ToastItem {
-  id: number
-  message: string
+interface ToastAction { label: string; onClick: () => void }
+
+interface ToastOpts {
   type?: ToastType
+  /** Botão no aviso (ex.: "Anular" depois de apagar) */
+  action?: ToastAction
+  /** Corre quando o aviso sai sem o botão ter sido tocado */
+  onExpire?: () => void
 }
 
-type ToastFn = (message: string, opts?: { type?: ToastType }) => void
+interface ToastItem extends ToastOpts {
+  id: number
+  message: string
+}
+
+type ToastFn = (message: string, opts?: ToastOpts) => void
 
 const ToastContext = createContext<ToastFn>(() => {})
 
@@ -22,24 +31,33 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   const nextId = useRef(1)
   const timers = useRef<Map<number, ReturnType<typeof setTimeout>>>(new Map())
 
-  const dismiss = useCallback((id: number) => {
+  const expires = useRef<Map<number, () => void>>(new Map())
+
+  /** Tira o aviso; `acted` = o botão foi tocado (não corre o onExpire) */
+  const dismiss = useCallback((id: number, acted = false) => {
     const timer = timers.current.get(id)
     if (timer) { clearTimeout(timer); timers.current.delete(id) }
+    const onExpire = expires.current.get(id)
+    expires.current.delete(id)
+    if (!acted) onExpire?.()
     setToasts(prev => prev.filter(t => t.id !== id))
   }, [])
 
   const toast = useCallback<ToastFn>((message, opts) => {
     const id = nextId.current++
-    setToasts(prev => [...prev, { id, message, type: opts?.type }])
-    // Erros ficam mais tempo no ecrã
-    const ttl = opts?.type === 'error' ? 6000 : 4000
+    setToasts(prev => [...prev, { id, message, ...opts }])
+    if (opts?.onExpire) expires.current.set(id, opts.onExpire)
+    // Erros e avisos com "Anular" ficam mais tempo no ecrã
+    const ttl = opts?.type === 'error' ? 6000 : opts?.action ? 6000 : 4000
     timers.current.set(id, setTimeout(() => dismiss(id), ttl))
   }, [dismiss])
 
   // Clear pending timers if the provider ever unmounts
   useEffect(() => {
     const map = timers.current
-    return () => { map.forEach(t => clearTimeout(t)); map.clear() }
+    const ex = expires.current
+    // Ao sair, o que estava à espera de "Anular" fica feito
+    return () => { map.forEach(t => clearTimeout(t)); map.clear(); ex.forEach(f => f()); ex.clear() }
   }, [])
 
   return (
@@ -55,11 +73,20 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
               onClick={() => dismiss(t.id)}
             >
               {t.type && (
-                <span className={styles.tag} aria-hidden="true">
+                <span className={`${styles.tag} ${t.type === 'success' ? 'pulse-confirm' : ''}`} aria-hidden="true">
                   {t.type === 'error' ? 'Erro' : 'OK'}
                 </span>
               )}
               <span className={styles.message}>{t.message}</span>
+              {t.action && (
+                <button
+                  type="button"
+                  className={styles.action}
+                  onClick={e => { e.stopPropagation(); t.action!.onClick(); dismiss(t.id, true) }}
+                >
+                  {t.action.label}
+                </button>
+              )}
             </div>
           ))}
         </div>

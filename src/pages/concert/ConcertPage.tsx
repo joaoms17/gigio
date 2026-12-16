@@ -18,6 +18,7 @@ import { useToast } from '../../components/Toast'
 import { parseRgb, withAlpha, toneOfBg } from '../../components/LyricsView'
 import { segmentStyle, stripLyricsFormat } from '../../lib/lyricsFormat'
 import type { SetlistSong, Song, ConcertTheme, LyricLine } from '../../types'
+import { IconSwap } from '../../lib/motion'
 import styles from './ConcertPage.module.css'
 import { DEFAULT_CONCERT_THEME, normalizeConcertTheme } from '../../lib/concertTheme'
 import {
@@ -2299,7 +2300,7 @@ export default function ConcertPage() {
                       title={playing ? 'Pausar (espaço)' : 'Reproduzir (espaço)'}
                       aria-label={playing ? 'Pausar' : 'Reproduzir'}
                     >
-                      {playing ? ICONS.pause : ICONS.play}
+                      <IconSwap swapKey={playing ? 'pause' : 'play'}>{playing ? ICONS.pause : ICONS.play}</IconSwap>
                     </button>
                     <button
                       type="button"

@@ -16,6 +16,7 @@ import { runQuery } from '../../lib/offline/net'
 import { prefetchUpcoming } from '../../lib/offline/sync'
 import OfflineConcerts from '../../components/OfflineConcerts'
 import { useOnline } from '../../hooks/useNetworkStatus'
+import { CountUp } from '../../lib/motion'
 import styles from './ProjectsPage.module.css'
 import { mapLegacyProjectColor } from '../../lib/projectColor'
 import { extractInviteCode, joinProjectWithCode, takePendingInvite } from '../../lib/invites'
@@ -355,7 +356,7 @@ export default function ProjectsPage() {
               Banda, tributo ou projeto a solo — com repertório, letras e concertos partilhados.
             </p>
             <div className={styles.ctaControls}>
-              <button className={styles.primaryBtn} onClick={() => setShowCreate(true)}>
+              <button data-magnetic className={styles.primaryBtn} onClick={() => setShowCreate(true)}>
                 <IconPlus size={20} />
                 Criar projeto
               </button>
@@ -403,7 +404,7 @@ export default function ProjectsPage() {
             <span className={styles.rule} aria-hidden="true" />
             {!loading && projects.length > 0 && (
               <span className={styles.headCount} aria-label={`${projects.length} projetos`}>
-                {projects.length}
+                <CountUp value={projects.length} />
               </span>
             )}
           </div>
@@ -442,6 +443,7 @@ export default function ProjectsPage() {
                 return (
                   <div
                     key={p.id}
+                    data-spotlight
                     className={styles.row}
                     role="button"
                     tabIndex={0}

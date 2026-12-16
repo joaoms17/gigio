@@ -174,10 +174,9 @@
    que o trilho — também no escuro, onde --surface parecia afundada */
 .tabActive,
 .tabActive:hover {
-  background: var(--seg-active, var(--surface));
+  /* o fundo é o indicador que desliza (src/lib/motion.tsx) */
   color: var(--text);
   font-weight: 700;
-  box-shadow: 0 0 0 1px var(--border);
 }
 
 /* ── Formulário ── */

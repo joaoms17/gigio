@@ -40,6 +40,7 @@ import CopyStep, { type CopySongsState } from './CopyStep'
 import LibraryStep from './LibraryStep'
 import ReviewStep from './ReviewStep'
 import { IconAlert, IconBack, IconClose } from './icons'
+import { useStepClass } from '../../lib/motion'
 import styles from './NewConcertPage.module.css'
 
 const STEP_PARAM = 'passo'
@@ -234,6 +235,8 @@ export default function NewConcertPage() {
 
   // Revisão sem origem (ex.: recarregar a página em ?passo=rever sem rascunho) → início
   const view: View = urlView === 'review' && !mode ? 'start' : urlView
+  // Avançar entra pela direita, voltar pela esquerda
+  const stepClass = useStepClass(view === 'start' ? 0 : view === 'review' ? 2 : 1)
   const viewRef = useRef(view)
   useLayoutEffect(() => { viewRef.current = view })
 
@@ -943,6 +946,7 @@ export default function NewConcertPage() {
         />
       </header>
 
+      <div key={view} className={stepClass}>
       {view === 'start' && (
         <StartStep
           importer={sourceImporter}
@@ -1024,6 +1028,7 @@ export default function NewConcertPage() {
           onDiscard={mode === 'import' ? () => void discardImport() : undefined}
         />
       )}
+      </div>
 
       {bar && (
         <div className={styles.actionBar}>

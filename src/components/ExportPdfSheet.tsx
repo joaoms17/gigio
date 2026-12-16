@@ -325,7 +325,7 @@ export default function ExportPdfSheet({ kind, data, onClose }: ExportPdfSheetPr
           )}
 
           {phase === 'ready' && result && (
-            <div className={styles.ready}>
+            <div className={`${styles.ready} mask-reveal`}>
               <span className={styles.readyIcon}><IconDoc /></span>
               <div className={styles.readyText}>
                 <div className={styles.fileName}>{result.file.name}</div>
@@ -348,7 +348,7 @@ export default function ExportPdfSheet({ kind, data, onClose }: ExportPdfSheetPr
 
         {phase === 'options' && (
           <footer className={styles.footer}>
-            <button type="button" className={styles.primaryBtn} onClick={() => pdfData && generate(pdfData, prefs)}>
+            <button type="button" data-magnetic className={styles.primaryBtn} onClick={() => pdfData && generate(pdfData, prefs)}>
               Gerar PDF
             </button>
           </footer>

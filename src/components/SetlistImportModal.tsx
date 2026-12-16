@@ -20,6 +20,7 @@ import { insertSetlistSongs, replaceSetlistSongs, toSetlistInserts } from '../li
 import { importErrorMessage, isAbort } from '../lib/setlistImport/errors'
 import { pad2 } from '../lib/setlistImport/text'
 import { IconArrowLeft, IconCheck, IconClose, IconRetry, IconStop } from './import/icons'
+import { useStepClass } from '../lib/motion'
 import styles from './SetlistImportModal.module.css'
 
 interface Props {
@@ -70,6 +71,7 @@ export default function SetlistImportModal({ setlistId, projectId, currentPositi
   const existingSet = existing instanceof Set ? existing : null
   const hasExisting = !!existingSet && existingSet.size > 0
   const inReview = importer.phase === 'review'
+  const stepClass = useStepClass(inReview ? 1 : 0)
   const total = importer.rows.length
   const working = saving || importer.committing
   const alreadyCount = existingSet
@@ -274,6 +276,7 @@ export default function SetlistImportModal({ setlistId, projectId, currentPositi
         </header>
 
         <div className={styles.scroll}>
+          <div key={inReview ? 'review' : 'source'} className={stepClass}>
           {inReview
             ? (
               <ImportReview
@@ -286,6 +289,7 @@ export default function SetlistImportModal({ setlistId, projectId, currentPositi
               />
             )
             : <ImportSource importer={importer} />}
+          </div>
         </div>
 
         {inReview && (

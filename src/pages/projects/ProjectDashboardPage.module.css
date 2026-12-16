@@ -690,9 +690,8 @@
 /* --seg-active (publicado pelo Layout): --surface no claro, MAIS CLARO do que o
    trilho no escuro — a opção ativa nunca parece afundada */
 .tabActive {
-  background: var(--seg-active, var(--surface));
+  /* o fundo é o indicador que desliza (src/lib/motion.tsx) */
   color: var(--text);
-  box-shadow: 0 0 0 1px var(--border);
 }
 
 @media (hover: hover) {

@@ -8,8 +8,10 @@ import App from './App.tsx'
 import { initTheme } from './lib/theme'
 import { setNetProbe } from './lib/offline/net'
 import { probeSupabase } from './lib/offline/sync'
+import { installUxEffects } from './lib/uxEffects'
 
 initTheme()
+installUxEffects()
 // Wi-Fi sem internet: o modo offline dura até o Supabase voltar a responder
 setNetProbe(probeSupabase)
 

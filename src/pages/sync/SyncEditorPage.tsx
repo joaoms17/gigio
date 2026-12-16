@@ -10,6 +10,7 @@ import { matchExternalSync, restoreSyncTimes, stageLyricsText } from '../../lib/
 import SyncSearchModal from './SyncSearchModal'
 import { patchSongInCopies } from '../../lib/offline/store'
 import { markCopiesStale } from '../../lib/offline/sync'
+import { IconSwap } from '../../lib/motion'
 import styles from './SyncEditorPage.module.css'
 
 function msToStr(ms: number): string {
@@ -493,7 +494,7 @@ export default function SyncEditorPage() {
                   aria-label={playing ? 'Pausa' : 'Reproduzir'}
                 >
                   <span className={styles.playLed} aria-hidden="true" />
-                  {playing ? <IconPause /> : <IconPlay />}
+                  <IconSwap swapKey={playing ? 'pause' : 'play'}>{playing ? <IconPause /> : <IconPlay />}</IconSwap>
                 </button>
                 <button type="button" className={styles.key} onClick={() => seek(5)} aria-label="Avançar 5 segundos">
                   <span className={styles.keyLabel}>5s</span>

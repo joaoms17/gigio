@@ -498,7 +498,7 @@ export default function SearchPage() {
           </button>
         </form>
 
-        <div className={styles.results}>
+        <div className={`${styles.results} mask-reveal`}>
           {loading && (
             <>
               <div className={styles.sectionLabel} role="status">

@@ -467,7 +467,7 @@ export default function CalendarPage() {
         {/* ── Painel do dia + lista do mês ── */}
         <aside className={styles.side}>
           {selected && selectedDate ? (
-            <section className={styles.dayPanel} aria-label={`Concertos a ${selectedDate.toLocaleDateString('pt-PT', { day: 'numeric', month: 'long' })}`}>
+            <section key={selected} className={`${styles.dayPanel} mask-reveal`} aria-label={`Concertos a ${selectedDate.toLocaleDateString('pt-PT', { day: 'numeric', month: 'long' })}`}>
               <div className={styles.dayHead}>
                 <h3 className={styles.dayTitle}>
                   {selectedDate.toLocaleDateString('pt-PT', { day: 'numeric', month: 'long' })}

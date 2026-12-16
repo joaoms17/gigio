@@ -177,8 +177,9 @@ body { font-variant-numeric: tabular-nums; }
   to   { opacity: 1; }
 }
 
-/* Subtle press feedback on all buttons */
-button:active:not(:disabled) { transform: scale(0.98); }
+/* Botão ao premir: encolhe ligeiramente */
+button:active:not(:disabled),
+[role="button"]:active:not([aria-disabled="true"]) { transform: scale(0.96); }
 
 /* Skeleton loading */
 @keyframes shimmer {
@@ -209,4 +210,133 @@ button:active:not(:disabled) { transform: scale(0.98); }
   font-size: 14px;
   line-height: 1.35;
   color: var(--text3);
+}
+
+/* ═══ Micro-interações (src/lib/motion.tsx, src/lib/uxEffects.ts) ═══ */
+:root { --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1); }
+
+/* Indicador das tabs: desliza para a nova tab (posição + largura juntas) */
+[data-slide-host] > :not([data-slide-ind]) { position: relative; z-index: 1; }
+.slide-ind {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 0;
+  pointer-events: none;
+  will-change: transform, width;
+}
+.slide-ind--ready {
+  transition: transform 0.32s var(--ease-out), width 0.32s var(--ease-out), height 0.32s var(--ease-out), opacity 0.2s;
+}
+.slide-ind--pill {
+  background: var(--seg-active);
+  border-radius: var(--radius-sm, 8px);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08), 0 0 0 1px var(--border);
+}
+.slide-ind--soft {
+  background: var(--accent-soft);
+  border-radius: var(--radius-sm, 8px);
+}
+.slide-ind--line {
+  height: 2px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+
+/* Números a contar: largura fixa por algarismo */
+.count-up { font-variant-numeric: tabular-nums; }
+
+/* Ícone que se transforma no seguinte: crossfade com blur */
+.icon-swap { position: relative; display: inline-grid; place-items: center; vertical-align: middle; }
+.icon-swap__layer { grid-area: 1 / 1; display: inline-flex; align-items: center; justify-content: center; }
+.icon-swap__in { animation: iconIn 0.3s var(--ease-out) both; }
+.icon-swap__out { animation: iconOut 0.3s var(--ease-out) both; pointer-events: none; }
+@keyframes iconIn {
+  from { opacity: 0; filter: blur(4px); transform: scale(0.6) rotate(-45deg); }
+  to   { opacity: 1; filter: blur(0); transform: none; }
+}
+@keyframes iconOut {
+  from { opacity: 1; filter: blur(0); transform: none; }
+  to   { opacity: 0; filter: blur(4px); transform: scale(0.6) rotate(45deg); }
+}
+
+/* Confirmação de uma ação: pequeno pulso */
+.pulse-confirm { animation: confirmPulse 0.42s var(--ease-out); }
+@keyframes confirmPulse {
+  0%   { transform: scale(1); box-shadow: 0 0 0 0 var(--ring); }
+  40%  { transform: scale(1.06); box-shadow: 0 0 0 6px var(--ring); }
+  100% { transform: scale(1); box-shadow: 0 0 0 10px transparent; }
+}
+
+/* Nome de um botão compacto (hover / :focus-visible) */
+.hover-label {
+  position: fixed;
+  z-index: 1000;
+  max-width: 260px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--text);
+  color: var(--bg);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 0.14s, transform 0.14s var(--ease-out);
+}
+.hover-label[data-side="bottom"] { transform: translateY(-4px); }
+.hover-label--on { opacity: 1; transform: none !important; }
+
+/* Elástico no fim das listas (roda do rato) */
+[data-rb] > * { transform: translate3d(0, var(--rb, 0px), 0); }
+[data-rb="spring"] > * { transition: transform 0.42s var(--ease-out); }
+
+/* Revelar conteúdo com máscara (de cima para baixo) */
+.mask-reveal {
+  -webkit-mask-image: linear-gradient(to bottom, #000 40%, transparent 60%);
+  mask-image: linear-gradient(to bottom, #000 40%, transparent 60%);
+  -webkit-mask-size: 100% 250%;
+  mask-size: 100% 250%;
+  -webkit-mask-position: 0 0;
+  mask-position: 0 0;
+  animation: maskSweep 0.4s var(--ease-out) both;
+}
+@keyframes maskSweep {
+  from { -webkit-mask-position: 0 100%; mask-position: 0 100%; }
+  to   { -webkit-mask-position: 0 0; mask-position: 0 0; }
+}
+
+/* Passos: avançar entra pela direita, voltar entra pela esquerda */
+.step-fwd { animation: stepFromRight 0.32s var(--ease-out) both; }
+.step-back { animation: stepFromLeft 0.32s var(--ease-out) both; }
+@keyframes stepFromRight { from { opacity: 0; transform: translateX(32px); } to { opacity: 1; transform: none; } }
+@keyframes stepFromLeft  { from { opacity: 0; transform: translateX(-32px); } to { opacity: 1; transform: none; } }
+
+/* Item a sair (apagar) antes do toast "Apagado — Anular" */
+.item-leave { animation: itemLeave 0.26s var(--ease-out) forwards; pointer-events: none; }
+@keyframes itemLeave { to { opacity: 0; transform: translateX(-24px); } }
+
+/* Desktop: spotlight do rato nos cartões */
+@media (hover: hover) and (pointer: fine) {
+  [data-spotlight] { position: relative; }
+  [data-spotlight]::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s;
+    background: radial-gradient(220px circle at var(--mx, 50%) var(--my, 50%), var(--accent-soft), transparent 70%);
+  }
+  [data-spotlight]:hover::after { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slide-ind--ready, .hover-label, [data-rb="spring"] > * { transition: none; }
+  .icon-swap__in, .icon-swap__out, .pulse-confirm, .mask-reveal, .step-fwd, .step-back, .item-leave { animation: none; }
 }
