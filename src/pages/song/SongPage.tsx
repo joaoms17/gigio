@@ -8,6 +8,7 @@ import AnnotationLayer, { type AnnotationHandle, type AnnTool } from '../../comp
 import { useConfirm } from '../../components/ConfirmDialog'
 import { useToast } from '../../components/Toast'
 import { deleteSongsChunked, deleteFailureMessage } from '../../lib/deleteSongs'
+import { hideSongs, unhideSongs } from '../../lib/pendingDeletes'
 import { supabase } from '../../lib/supabase'
 // Tamanho da letra no modo ensaio (A− / A+), partilhado com o concerto
 import {
@@ -20,6 +21,8 @@ import { runQuery } from '../../lib/offline/net'
 import { patchSongInCopies } from '../../lib/offline/store'
 import { markCopiesStale } from '../../lib/offline/sync'
 import type { Song } from '../../types'
+import { useSlidingIndicator } from '../../lib/motion'
+import { CountUp, IconSwap } from '../../components/Motion'
 import styles from './SongPage.module.css'
 
 /* Cores da caneta — são DADOS (ficam gravadas em cada traço), não tokens
@@ -286,6 +289,9 @@ export default function SongPage() {
   // 'editar' = a ferramenta Texto (mudar a letra). Troca-se com um toque na
   // mesma fita, sem mudar de modo
   const [mode, setMode] = useState<'ensaio' | 'editar'>('ensaio')
+  // Tabs e ferramentas: o indicador desliza para a escolhida
+  const segRef = useSlidingIndicator<HTMLDivElement>('pill')
+  const toolsRef = useSlidingIndicator<HTMLDivElement>('line')
   // PDF só desta música, com as anotações (cópia da folha do ecrã)
   const [pdfBusy, setPdfBusy] = useState(false)
   const sheetRef = useRef<HTMLDivElement>(null)
@@ -511,19 +517,23 @@ export default function SongPage() {
 
   async function deleteThisSong() {
     if (!song) return
-    const ok = await confirm({
-      title: 'Eliminar música',
-      message: `Eliminar "${song.title}" do repertório? Sai também de todos os concertos onde está. Não dá para desfazer.`,
-      confirmLabel: 'Eliminar',
-      danger: true,
-    })
-    if (!ok) return
-    const res = await deleteSongsChunked([song.id])
-    const fail = deleteFailureMessage(res)
-    if (fail) { toast(fail, { type: 'error' }); return }
+    const id = song.id
+    const here = `${window.location.pathname}${window.location.search}`
     isDirtyRef.current = false
-    toast('Música eliminada.', { type: 'success' })
+    // Sai já de todas as listas; só se apaga de vez quando o aviso sai sem "Anular"
+    hideSongs([id])
     navigate(backPath(), { replace: true })
+    toast(`«${song.title}» apagada`, {
+      action: {
+        label: 'Anular',
+        onClick: () => { unhideSongs([id]); navigate(here) },
+      },
+      onExpire: async () => {
+        const res = await deleteSongsChunked([id])
+        const fail = deleteFailureMessage(res)
+        if (fail) { unhideSongs([id]); toast(fail, { type: 'error' }) }
+      },
+    })
   }
 
   function backPath() {
@@ -738,7 +748,7 @@ export default function SongPage() {
             <div className={styles.metaLine}>
               {metaItems.map((m, i) => (
                 <span key={m.k} className={styles.metaItem}>
-                  {i > 0 && <span className={styles.metaSep} aria-hidden="true">·</span>}
+                  {i > 0 && <span className="sep-gap" aria-hidden="true" />}
                   {m.node}
                 </span>
               ))}
@@ -751,7 +761,7 @@ export default function SongPage() {
 
       {/* Barra de controlo: segmented Letra/Acordes/Detalhes + ferramentas da letra */}
       <div className={styles.controlBar}>
-        <div className={styles.segmented} role="tablist" aria-label="Secções da música">
+        <div ref={segRef} className={styles.segmented} role="tablist" aria-label="Secções da música">
           {(['lyrics', 'chords', 'details'] as Tab[]).map(t => (
             <button
               key={t}
@@ -802,7 +812,7 @@ export default function SongPage() {
                 <div className={styles.annStrip} role="toolbar" aria-label="Ferramentas de anotação">
                   <div className={styles.annRow}>
                     {/* Ferramenta: Caneta | Marcador | Borracha */}
-                    <div className={styles.annGroup} role="group" aria-label="Ferramenta">
+                    <div ref={toolsRef} className={styles.annGroup} role="group" aria-label="Ferramenta">
                       <button
                         type="button"
                         className={`${styles.annTool} ${styles.annToolWide} ${textOn ? styles.annToolOn : ''}`}
@@ -975,17 +985,16 @@ export default function SongPage() {
                     title={annScrollMode ? 'Modo scroll — toca para anotar' : 'Modo anotação — toca para scroll'}
                     aria-label={annScrollMode ? 'Modo scroll ativo — tocar para anotar' : 'Modo anotação ativo — tocar para fazer scroll'}
                   >
-                    {annScrollMode
-                      ? <><IconScrollV /><span className={styles.floatLabel}>Scroll</span></>
-                      : <><IconPencil /><span className={styles.floatLabel}>Anotar</span></>}
+                    <IconSwap swapKey={annScrollMode ? 'scroll' : 'pen'}>{annScrollMode ? <IconScrollV /> : <IconPencil />}</IconSwap>
+                    <span className={styles.floatLabel}>{annScrollMode ? 'Scroll' : 'Anotar'}</span>
                   </button>
                 </div>
                 ) : (
               <div className={styles.sheet}>
                 <div className={styles.sheetHead}>
                   <span className={styles.label}>
-                    Letra<span className={styles.metaSep} aria-hidden="true">·</span>
-                    {lyricLineCount} {lyricLineCount === 1 ? 'linha' : 'linhas'}
+                    Letra<span className="sep-gap" aria-hidden="true" />
+                    <CountUp value={lyricLineCount} /> {lyricLineCount === 1 ? 'linha' : 'linhas'}
                   </span>
                   {song.original_lyrics && song.is_user_edited && (
                     <button
@@ -1123,7 +1132,7 @@ export default function SongPage() {
                 <section className={styles.section}>
                   <div className={styles.sectionHead}>
                     <label className={styles.label} htmlFor="song-tag-input">
-                      Tags{tags.length > 0 && <><span className={styles.metaSep} aria-hidden="true">·</span>{tags.length}</>}
+                      Tags{tags.length > 0 && <><span className="sep-gap" aria-hidden="true" />{tags.length}</>}
                     </label>
                   </div>
                   <div className={styles.tagField}>
@@ -1187,7 +1196,7 @@ export default function SongPage() {
                   <section className={styles.section}>
                     <div className={styles.sectionHead}>
                       <span className={styles.label}>
-                        Histórico de concertos<span className={styles.metaSep} aria-hidden="true">·</span>{concertHistory.length}
+                        Histórico de concertos<span className="sep-gap" aria-hidden="true" />{concertHistory.length}
                       </span>
                     </div>
                     <ul className={styles.historyList}>
@@ -1212,7 +1221,7 @@ export default function SongPage() {
                 {song.source_provider && (
                   <div className={styles.sourceMeta}>
                     Letra importada de <span className={styles.sourceName}>{song.source_provider}</span>
-                    {song.confidence_score ? <><span className={styles.metaSep} aria-hidden="true">·</span>Confiança {Math.round(song.confidence_score * 100)}%</> : null}
+                    {song.confidence_score ? <><span className="sep-gap" aria-hidden="true" />Confiança {Math.round(song.confidence_score * 100)}%</> : null}
                   </div>
                 )}
               </div>
@@ -1235,6 +1244,7 @@ export default function SongPage() {
           </span>
           <button
             type="button"
+            data-magnetic
             className={styles.primaryBtn}
             onClick={async () => { await save(); navigate(backPath()) }}
             disabled={saving}

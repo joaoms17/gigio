@@ -486,7 +486,10 @@ async function stage(page) {
       sub: (document.querySelector(sel.sub)?.textContent ?? '').replace(/\s+/g, ' ').trim(),
       offline: !!document.querySelector(sel.offTag),
       live: [...document.querySelectorAll('[class*="_liveTag_"]')].some(e => !e.hasAttribute('data-offline-tag')),
-      lines: [...document.querySelectorAll('[class*="_lyricLine_"]')].map(e => e.textContent.trim()),
+      // Vista de letra simples (_lyricLine_) ou anotada (LyricsView, [data-ln]) — o palco abre na anotada quando há anotações
+      lines: (document.querySelectorAll('[class*="_lyricLine_"]').length
+        ? [...document.querySelectorAll('[class*="_lyricLine_"]')]
+        : [...document.querySelectorAll('[data-ln]:not([data-sec])')]).map(e => e.textContent.trim()),
       cues: [...document.querySelectorAll('[class*="_cue_"]')].map(e => e.textContent.replace(/\s+/g, ' ').trim()),
       bg: cs?.backgroundColor ?? null,
       accent: cs?.getPropertyValue('--stage-accent').trim().toLowerCase() ?? null,
@@ -885,7 +888,7 @@ try {
     s = await stage(page)
     const bar = await barInfo(page)
     ok(s.offline && s.title === 'Fogo de Vista', 'O2 telemóvel: OFFLINE e a música certa', { offline: s.offline, title: s.title })
-    ok(JSON.stringify(bar?.nextLine) === JSON.stringify(['A seguir', '·', '05', '·', 'Última Volta']), 'O2 telemóvel: "A seguir · 05 · Última Volta"', bar?.nextLine)
+    ok(JSON.stringify(bar?.nextLine) === JSON.stringify(['A seguir', '05', 'Última Volta']), 'O2 telemóvel: "A seguir 05 Última Volta"', bar?.nextLine)
     await shot(page, 'O2-palco-offline-telemovel')
     await page.setViewportSize(TABLET_PORT)
     await page.waitForTimeout(300)
@@ -929,6 +932,9 @@ try {
     const BLOCK = 'Editar a música precisa de rede'
     const here = `/setlist/${SID}`
     // Um só padrão: TODAS as ações de edição apagadas da mesma forma (aria-disabled — o toque explica)
+    // (Duplicar vive no menu Exportar)
+    await page.locator('button[aria-haspopup="menu"]', { hasText: 'Exportar' }).first().click()
+    await page.waitForTimeout(350)
     const offState = await page.evaluate(() => {
       const q = sel => [...document.querySelectorAll(sel)]
       const st = el => ({ aria: el.getAttribute('aria-disabled'), op: Number(getComputedStyle(el).opacity) })
@@ -937,7 +943,7 @@ try {
         remover: q('button[aria-label="Remover da setlist"]').map(st)[0],
         pega: q('button[aria-label="Arrastar para reordenar"]').map(st)[0],
         adicionar: q('button').filter(b => b.textContent.trim() === 'Adicionar').map(st)[0],
-        duplicar: q('button').filter(b => b.textContent.trim() === 'Duplicar').map(st)[0],
+        duplicar: q('[role="menu"] button').filter(b => /^Duplicar/.test(b.textContent.trim())).map(st)[0],
         lapisTitulo: !!document.querySelector('h1 [class*="_editHint_"]'),
         tomNotas: q('button[aria-label="Definir tom e notas neste concerto"]').length,
       }
@@ -945,6 +951,7 @@ try {
     ok(['remover', 'pega', 'adicionar', 'duplicar'].every(k => offState[k]?.aria === 'true' && offState[k].op <= 0.45),
       'O3b: ✕, pega, Adicionar e Duplicar apagados da mesma forma (aria-disabled, opacidade 0,4)', offState)
     ok(!!offState.detalhes && offState.detalhes.aria !== 'true' && offState.detalhes.op > 0.9, 'O3b: o ⓘ (detalhes) continua ativo sem rede', offState.detalhes)
+    await page.keyboard.press('Escape')
     ok(!offState.lapisTitulo && offState.tomNotas === 0, 'O3b: sem o ✎ do título nem "+ Tom · notas" em só leitura', offState)
     // iPad ao alto: tocar na linha = editar a música → sem rede, o aviso
     await trackToasts(page)
@@ -1027,8 +1034,8 @@ try {
       const items = [...el.children].filter(c => c.getBoundingClientRect().width > 0)
       return items.map(c => ({ t: c.textContent.trim(), h: Math.round(c.getBoundingClientRect().height), top: Math.round(c.getBoundingClientRect().top) }))
     })
-    const dot = stLine?.find(x => /^· Cópia guardada/.test(x.t))
-    ok(!!dot && dot.h <= 20, 'O3b telemóvel: "· Cópia guardada às…" inteiro numa linha (o "·" vai com o texto)', stLine)
+    const dot = stLine?.find(x => /^Cópia guardada/.test(x.t))
+    ok(!!dot && dot.h <= 20, 'O3b telemóvel: "Cópia guardada às…" inteiro numa linha', stLine)
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
     await page.waitForTimeout(300)
     const bottom = await page.evaluate(() => {
@@ -1336,7 +1343,7 @@ try {
           ok(bar.stripVisible && bar.cards.length === 1, `${label}: um só cartão ("A seguir")`, bar.cards)
           const c = bar.cards[0]
           if (c) {
-            ok(c.label === `A seguir · ${nextNum}` && c.title === nextTitle, `${label}: "A seguir · ${nextNum}" ${nextTitle}`, { label: c.label, title: c.title })
+            ok(c.label === `A seguir: ${nextNum}` && c.title === nextTitle, `${label}: "A seguir: ${nextNum}" ${nextTitle}`, { label: c.label, title: c.title })
             ok(Math.abs(c.t - bar.next.t) <= 1 && Math.abs(c.b - bar.next.b) <= 1, `${label}: cartão alinhado com as teclas (mesma altura)`, { card: c, next: bar.next })
             ok(Math.abs(bar.next.l - c.r - bar.gap) <= 1, `${label}: cartão encostado ao ›`, { cardR: c.r, nextL: bar.next.l })
             if (sync) ok(c.w >= 200, `${label}: cartão legível ao lado do transporte (≥ 200px)`, c.w)
@@ -1346,8 +1353,8 @@ try {
           ok(!bar.stripVisible, `${label}: sem cartão na barra`, bar.kids)
         }
         if (phone) {
-          ok(nextNum ? JSON.stringify(bar.nextLine) === JSON.stringify(['A seguir', '·', nextNum, '·', nextTitle]) : bar.nextLine === null,
-            `${label}: micro-linha ${nextNum ? `"A seguir · ${nextNum} · ${nextTitle}"` : 'ausente na última'}`, bar.nextLine)
+          ok(nextNum ? JSON.stringify(bar.nextLine) === JSON.stringify(['A seguir', nextNum, nextTitle]) : bar.nextLine === null,
+            `${label}: micro-linha ${nextNum ? `"A seguir ${nextNum} ${nextTitle}"` : 'ausente na última'}`, bar.nextLine)
           if (bar.nextLineBox) ok(bar.nextLineBox.l >= bar.row.l - 1 && bar.nextLineBox.r <= bar.row.r + 1, `${label}: micro-linha dentro da barra`, bar.nextLineBox)
         } else {
           ok(bar.nextLine === null, `${label}: sem micro-linha no tablet`, bar.nextLine)
@@ -1815,6 +1822,8 @@ try {
       ok(!!(await waitStatus(page, 'saved')), 'O12: concerto guardado com rede', await statusOf(page))
       // Corrigir a letra na página da música (gravação automática)
       await page.goto(`${BASE}/songs/sgO5?setlist=${SID}`, { waitUntil: 'domcontentloaded' })
+      // Um só ecrã da letra: a ferramenta Texto abre o editor
+      await page.locator('button[aria-label="Editar letra"]').first().click({ timeout: 6000 })
       const ta = page.locator('textarea[aria-label="Letra"]').first()
       await ta.waitFor({ timeout: 6000 })
       const NEW = `${LYR.sgO5}\nLinha corrigida antes de sair de casa`

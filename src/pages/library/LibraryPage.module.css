@@ -12,7 +12,6 @@
   padding: 28px 28px 56px;
   display: flex;
   flex-direction: column;
-  animation: pageIn 0.25s ease-out;
 }
 
 /* ── Cabeçalho ─────────────────────────────────────────────────── */

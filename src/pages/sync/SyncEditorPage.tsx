@@ -10,6 +10,7 @@ import { matchExternalSync, restoreSyncTimes, stageLyricsText } from '../../lib/
 import SyncSearchModal from './SyncSearchModal'
 import { patchSongInCopies } from '../../lib/offline/store'
 import { markCopiesStale } from '../../lib/offline/sync'
+import { IconSwap } from '../../components/Motion'
 import styles from './SyncEditorPage.module.css'
 
 function msToStr(ms: number): string {
@@ -422,19 +423,12 @@ export default function SyncEditorPage() {
             <span className={styles.backLabel}>Voltar</span>
           </button>
           <div className={styles.songInfo}>
-            <div className={styles.kicker}>
-              <span className={styles.kickerMode}>
-                Sincronização<span className={styles.sep} aria-hidden="true">·</span>
-              </span>
-              <span className={styles.prog}>{pad2(tapped)}/{pad2(lines.length)} linhas</span>
-              {dirty && (
-                <span className={styles.dirtyTag}>
-                  <span className={styles.dirtyLed} aria-hidden="true" />Por guardar
-                </span>
-              )}
-            </div>
             <h1 className={styles.songTitle}>{song?.title ?? '...'}</h1>
             {song?.artist && <span className={styles.songArtist}>{song.artist}</span>}
+            <div className="sub-line">
+              <span className={styles.prog}>Sincronização: {tapped} de {lines.length} linhas</span>
+              {dirty && <span className={styles.dirtyTag}>Por guardar</span>}
+            </div>
           </div>
           <button
             type="button"
@@ -464,7 +458,7 @@ export default function SyncEditorPage() {
               <span className={styles.uploadIcon}><IconUpload /></span>
               <span className={styles.uploadText}>
                 <span className={styles.uploadTitle}>Carregar áudio</span>
-                <span className={styles.uploadFormats}>MP3 · M4A · WAV · OGG</span>
+                <span className={styles.uploadFormats}>MP3, M4A, WAV ou OGG</span>
               </span>
               <span className={styles.uploadCta} aria-hidden="true">Escolher ficheiro</span>
               <input type="file" accept={AUDIO_ACCEPT} hidden
@@ -500,7 +494,7 @@ export default function SyncEditorPage() {
                   aria-label={playing ? 'Pausa' : 'Reproduzir'}
                 >
                   <span className={styles.playLed} aria-hidden="true" />
-                  {playing ? <IconPause /> : <IconPlay />}
+                  <IconSwap swapKey={playing ? 'pause' : 'play'}>{playing ? <IconPause /> : <IconPlay />}</IconSwap>
                 </button>
                 <button type="button" className={styles.key} onClick={() => seek(5)} aria-label="Avançar 5 segundos">
                   <span className={styles.keyLabel}>5s</span>
@@ -567,7 +561,7 @@ export default function SyncEditorPage() {
             <button type="button" className={styles.tapBtn} onClick={tap}>
               <span className={styles.tapLabel}>TAP</span>
               <span className={styles.tapSub}>
-                Linha {pad2(cursor + 1)}<span className={styles.spaceHint}> · Espaço</span>
+                Linha {pad2(cursor + 1)}<span className={styles.spaceHint}> (Espaço)</span>
               </span>
             </button>
             <button type="button" className={styles.lineNavBtn}
@@ -598,7 +592,7 @@ export default function SyncEditorPage() {
           {lines.length > 0 && (
             <div className={styles.listHead}>
               <span className={styles.listHeadLabel}>
-                Letra<span className={styles.sep} aria-hidden="true">·</span>
+                Letra<span className="sep-gap" aria-hidden="true" />
                 {lines.length} {lines.length === 1 ? 'linha' : 'linhas'}
               </span>
               <span className={styles.listHeadTime}>Tempo</span>

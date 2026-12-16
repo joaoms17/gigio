@@ -11,7 +11,6 @@
   max-width: 1120px;
   margin: 0 auto;
   padding: 28px 28px 56px;
-  animation: pageIn 0.25s ease-out;
 }
 
 /* ── Cabeçalho: CONCERTOS / CALENDÁRIO + mês como título ─────────── */
@@ -640,7 +639,6 @@
   height: 6px;
   border-radius: 1px;
   background: currentColor;
-  animation: livePulse 1.6s infinite;
 }
 
 /* ▶ fantasma 44px → modo concerto (a linha inteira abre o alinhamento) */

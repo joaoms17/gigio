@@ -8,6 +8,7 @@ import { runQuery } from '../../lib/offline/net'
 import { sortIndex, type OfflineIndexEntry } from '../../lib/offline/logic'
 import { listConcerts, onOfflineChange } from '../../lib/offline/store'
 import { prefetchUpcoming } from '../../lib/offline/sync'
+import { CountUp } from '../../components/Motion'
 import styles from './SetlistsPage.module.css'
 import { mapLegacyProjectColor } from '../../lib/projectColor'
 import { concertWhen, isUpcoming, compareUpcoming, comparePast, type ConcertWhen } from '../../lib/concertWhen'
@@ -310,12 +311,13 @@ export default function SetlistsPage() {
     const saved = !offlineList && savedIds.has(s.id)
     const hasChips = !!when.label || personal || saved
     /* Campos curtos antes do local: a elipse corta o local, nunca a contagem */
-    const rest = [`${songCount} mús`, s.venue].filter(Boolean).join(' · ')
+    const rest = [`${songCount} mús`, s.venue].filter(Boolean).join(', ')
     const ledColor = projectLedColor(s.band)
     const open = () => navigate(`/setlist/${s.id}`)
     return (
       <div
         key={s.id}
+        data-spotlight
         className={[
           styles.row,
           isToday && styles.rowToday,
@@ -358,7 +360,7 @@ export default function SetlistsPage() {
           <div className={styles.name}>{s.name}</div>
           <div className={styles.meta}>
             {/* No telemóvel o LED já identifica o projeto; pessoal → chip PESSOAL */}
-            {s.band && <span className={styles.metaBand}>{s.band.name} · </span>}
+            {s.band && <span className={styles.metaBand}>{s.band.name}, </span>}
             {rest}
           </div>
         </div>
@@ -421,6 +423,7 @@ export default function SetlistsPage() {
             </button>
             {!isEmpty && (
               <button
+                data-magnetic
                 className={`${styles.primaryBtn} ${online ? '' : styles.isOff}`}
                 onClick={createConcert}
                 aria-disabled={!online || undefined}
@@ -495,7 +498,7 @@ export default function SetlistsPage() {
             {(sections.upcomingCount > 0 || !searching) && (
               <section className={styles.section} aria-labelledby="concerts-upcoming">
                 <h2 id="concerts-upcoming" className={styles.sectionHead}>
-                  Próximos<span className={styles.sectionCount}> · {pad2(sections.upcomingCount)}</span>
+                  Próximos<span className={styles.sectionCount}> (<CountUp value={sections.upcomingCount} />)</span>
                 </h2>
                 {sections.upcomingCount === 0 ? (
                   /* Só a frase: o CTA "Novo concerto" já está no cabeçalho, logo acima */
@@ -515,7 +518,7 @@ export default function SetlistsPage() {
               <section className={styles.section} aria-labelledby="concerts-past">
                 {searching ? (
                   <h2 id="concerts-past" className={styles.sectionHead}>
-                    Passados<span className={styles.sectionCount}> · {pad2(sections.pastCount)}</span>
+                    Passados<span className={styles.sectionCount}> ({sections.pastCount})</span>
                   </h2>
                 ) : (
                   <h2 className={styles.pastHead}>
@@ -529,7 +532,7 @@ export default function SetlistsPage() {
                     >
                       <IconChevron />
                       <span className={styles.pastLabel}>
-                        Passados<span className={styles.sectionCount}> · {pad2(sections.pastCount)}</span>
+                        Passados<span className={styles.sectionCount}> ({sections.pastCount})</span>
                       </span>
                       <span className={styles.pastHint} aria-hidden="true">{pastOpen ? 'Esconder' : 'Mostrar'}</span>
                     </button>

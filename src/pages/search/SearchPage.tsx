@@ -462,12 +462,12 @@ export default function SearchPage() {
           <h1 className={styles.pageTitle}>{pageTitle}</h1>
           {projectId && projectName && (
             <p className={styles.label}>
-              Projeto <span className={styles.sep} aria-hidden="true">·</span> <strong className={styles.labelStrong}>{projectName}</strong>
+              Projeto <span className="sep-gap" aria-hidden="true" /> <strong className={styles.labelStrong}>{projectName}</strong>
             </p>
           )}
           {!projectId && !setlistId && (
             <p className={styles.label}>
-              Fontes <span className={styles.sep} aria-hidden="true">·</span> LRClib (sync) <span className={styles.sep} aria-hidden="true">·</span> lyrics.ovh
+              Fontes <span className="sep-gap" aria-hidden="true" /> LRClib (sync) <span className="sep-gap" aria-hidden="true" /> lyrics.ovh
             </p>
           )}
         </header>
@@ -498,7 +498,7 @@ export default function SearchPage() {
           </button>
         </form>
 
-        <div className={styles.results}>
+        <div className={`${styles.results} mask-reveal`}>
           {loading && (
             <>
               <div className={styles.sectionLabel} role="status">
@@ -522,7 +522,7 @@ export default function SearchPage() {
           {!loading && results.length > 0 && (
             <>
               <div className={styles.sectionLabel}>
-                Resultados <span className={styles.sep} aria-hidden="true">·</span> {results.length}
+                Resultados <span className="sep-gap" aria-hidden="true" /> {results.length}
               </div>
               <div className={styles.panel}>
                 {results.map(r => {
@@ -606,44 +606,17 @@ export default function SearchPage() {
           )}
         </div>
 
-        {/* Antes de pesquisar: passos numerados 01/02/03 (onde vão aparecer os
-            resultados) + alternativa manual no rodapé do mesmo painel */}
+        {/* Antes de pesquisar: uma frase de ajuda + alternativa manual */}
         {!searched && (
           <section className={styles.idle} aria-label="Como procurar letras">
-            <div className={styles.sectionLabel}>Como funciona</div>
             <div className={styles.idlePanel}>
-              <ol className={styles.steps}>
-                <li className={styles.step}>
-                  <span className={styles.stepNum} aria-hidden="true">01</span>
-                  <div className={styles.stepBody}>
-                    <p className={styles.stepTitle}>Procura</p>
-                    <p className={styles.stepText}>Título e, se souberes, o artista.</p>
-                  </div>
-                </li>
-                <li className={styles.step}>
-                  <span className={styles.stepNum} aria-hidden="true">02</span>
-                  <div className={styles.stepBody}>
-                    <p className={styles.stepTitle}>Escolhe</p>
-                    <p className={styles.stepText}>
-                      Resultados com <span className={`${styles.chip} ${styles.chipSync}`}>Sync</span> (letra
-                      sincronizada) vêm primeiro. Pré-vê antes de guardar.
-                    </p>
-                  </div>
-                </li>
-                <li className={styles.step}>
-                  <span className={styles.stepNum} aria-hidden="true">03</span>
-                  <div className={styles.stepBody}>
-                    <p className={styles.stepTitle}>Adiciona</p>
-                    <p className={styles.stepText}>
-                      {setlistId
-                        ? 'Entra direto no concerto — ficas aqui para adicionar mais.'
-                        : projectId
-                          ? 'Fica no repertório do projeto.'
-                          : 'Ao repertório ou direto a um concerto.'}
-                    </p>
-                  </div>
-                </li>
-              </ol>
+              <p className={styles.idleIntro}>
+                Procura pelo título e, se souberes, pelo artista. Os resultados com
+                {' '}<span className={`${styles.chip} ${styles.chipSync}`}>Sync</span>{' '}
+                aparecem primeiro e podes pré-ver antes de {setlistId
+                  ? 'adicionar ao concerto'
+                  : projectId ? 'guardar no repertório do projeto' : 'guardar'}.
+              </p>
               <div className={styles.fallback}>
                 <div className={styles.sectionLabel}>Tens uma letra?</div>
                 <div className={styles.fallbackBtns}>
@@ -719,7 +692,7 @@ export default function SearchPage() {
             <div className={styles.modalHeader}>
               <div className={styles.modalHead}>
                 <div className={styles.modalKicker}>
-                  Pré-ver <span className={styles.sep} aria-hidden="true">·</span> {preview.result.source === 'lrclib' ? 'LRClib' : 'Texto'}
+                  Pré-ver <span className="sep-gap" aria-hidden="true" /> {preview.result.source === 'lrclib' ? 'LRClib' : 'Texto'}
                 </div>
                 <div className={styles.modalTitle}>{preview.result.title}</div>
                 <div className={styles.modalArtist}>{preview.result.artist}</div>
@@ -746,7 +719,7 @@ export default function SearchPage() {
               {preview.lines && (
                 <span className={`${styles.chip} ${styles.chipSync} ${styles.syncNote}`}>
                   <IconCheck size={12} />
-                  Sync · {preview.lines.length} linhas
+                  Sync, {preview.lines.length} linhas
                 </span>
               )}
               <button

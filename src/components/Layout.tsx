@@ -8,6 +8,7 @@ import { listConcerts, onOfflineChange } from '../lib/offline/store'
 import { unsentOrdersBeforeSignOut } from '../lib/offline/sync'
 import { unsentOrdersText } from '../lib/offline/logic'
 import styles from './Layout.module.css'
+import { useSlidingIndicator } from '../lib/motion'
 import Wordmark, { BrandMark } from './Wordmark'
 
 interface Props { children?: React.ReactNode }
@@ -97,6 +98,9 @@ export interface LayoutOutletContext {
 
 export default function Layout({ children }: Props) {
   const navigate = useNavigate()
+  // O item ativo da navegação: o fundo desliza para o novo
+  const railIndRef = useSlidingIndicator<HTMLElement>('soft')
+  const tabIndRef = useSlidingIndicator<HTMLElement>('soft')
   const { pathname, search } = useLocation()
   const { user } = useAuth()
   const confirmDialog = useConfirm()
@@ -158,7 +162,7 @@ export default function Layout({ children }: Props) {
           {/* Telemóvel: a versão curta (cabe numa linha — o aviso fica fixo por cima do conteúdo) */}
           <span className={`${styles.offlineText} ${styles.offlineTextLong}`}>
             {savedCount > 0
-              ? `${savedCount} ${savedCount === 1 ? 'concerto guardado funciona' : 'concertos guardados funcionam'} sem rede · edições bloqueadas`
+              ? `${savedCount} ${savedCount === 1 ? 'concerto guardado funciona' : 'concertos guardados funcionam'} sem rede. Edições bloqueadas`
               : 'As alterações não são guardadas sem rede'}
           </span>
           <span className={`${styles.offlineText} ${styles.offlineTextShort}`}>
@@ -178,7 +182,7 @@ export default function Layout({ children }: Props) {
             <BrandMark size={40} />
           </Link>
 
-          <nav className={styles.railNav} aria-label="Navegação principal">
+          <nav ref={railIndRef} className={styles.railNav} aria-label="Navegação principal">
             {navItems.map(item => (
               <Link
                 key={item.to}
@@ -229,7 +233,7 @@ export default function Layout({ children }: Props) {
       </main>
 
       {/* ── TAB BAR (telemóvel) ── */}
-      <nav className={styles.bottomNav} aria-label="Navegação principal">
+      <nav ref={tabIndRef} className={styles.bottomNav} aria-label="Navegação principal">
         {navItems.map(item => (
           <Link
             key={item.to}

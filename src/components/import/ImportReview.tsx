@@ -75,7 +75,7 @@ function rowDetail(row: ImportRow, status: RowStatus): ReactNode {
       return (
         <>
           <span className={cx(styles.rowDetailText, styles.muted)}>
-            Já existe{c.song.artist ? ` · ${c.song.artist}` : ''} — toca para criar nova com esta letra
+            Já existe{c.song.artist ? `, ${c.song.artist}` : ''} — toca para criar nova com esta letra
           </span>
           {pages && <span className={styles.monoTag}>{pages}</span>}
         </>
@@ -85,7 +85,7 @@ function rowDetail(row: ImportRow, status: RowStatus): ReactNode {
     return (
       <>
         <span className={styles.rowDetailText}>
-          {row.artist && <>{row.artist}<span className={styles.muted}> · </span></>}
+          {row.artist && <>{row.artist}<span className={styles.muted}>, </span></>}
           <span className={styles.muted}>{preview || 'letra'}</span>
         </span>
         {pages && <span className={styles.monoTag}>{pages}</span>}
@@ -100,7 +100,7 @@ function rowDetail(row: ImportRow, status: RowStatus): ReactNode {
         <>
           <IconChevronRight size={14} />
           <span className={styles.rowDetailText}>
-            {c.song.title}{c.song.artist ? <span className={styles.muted}> · {c.song.artist}</span> : null}
+            {c.song.title}{c.song.artist ? <span className={styles.muted}>, {c.song.artist}</span> : null}
           </span>
           {confirm}
         </>
@@ -133,7 +133,7 @@ function rowDetail(row: ImportRow, status: RowStatus): ReactNode {
   return (
     <>
       <span className={cx(styles.rowDetailText, styles.muted)}>
-        {row.artist ? `${row.artist} · ` : ''}letra adiciona-se depois
+        {row.artist ? `${row.artist}, ` : ''}letra adiciona-se depois
       </span>
       {act}
     </>
@@ -392,7 +392,7 @@ export default function ImportReview({ importer, existingSongIds, skipExisting, 
                   className={styles.rowMain}
                   onClick={() => { setConfirmRun(false); setPickerId(row.id) }}
                   disabled={disabled}
-                  aria-label={`${pad2(i + 1)} · ${row.title} — ${ROW_STATUS_LABEL[status]}${isUncertain(row) ? ', a confirmar' : ''}. Trocar correspondência`}
+                  aria-label={`${i + 1}. ${row.title} — ${ROW_STATUS_LABEL[status]}${isUncertain(row) ? ', a confirmar' : ''}. Trocar correspondência`}
                 >
                   <span className={styles.num} aria-hidden="true">{pad2(i + 1)}</span>
                   <span className={styles.rowBody}>
@@ -405,7 +405,7 @@ export default function ImportReview({ importer, existingSongIds, skipExisting, 
                         {medley && <span className={styles.chip}>Medley</span>}
                         {row.key && <span className={cx(styles.chip, styles.chipKey)}>{row.key}</span>}
                         {row.repeat && <span className={cx(styles.chip, styles.chipEmpty)}>Repetida</span>}
-                        {already && <span className={cx(styles.chip, styles.chipOutline)}>{skipExisting ? 'Já no concerto · salta' : 'Já no concerto'}</span>}
+                        {already && <span className={cx(styles.chip, styles.chipOutline)}>{skipExisting ? 'Já no concerto, salta' : 'Já no concerto'}</span>}
                       </span>
                       {detail && (
                         <span className={cx(styles.rowDetail, (status === 'empty' || status === 'offline') && styles.rowDetailWrap)}>

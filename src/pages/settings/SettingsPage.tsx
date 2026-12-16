@@ -15,8 +15,8 @@ import { DEFAULT_CONCERT_THEME, normalizeConcertTheme } from '../../lib/concertT
 
 /* Paletas do modo palco (v2): pretos de palco + tintas de sinal */
 const BG_SWATCHES = ['#0B0B0C', '#000000', '#17171A', '#0E1520', '#1A110B']
-const ACTIVE_SWATCHES = ['#F2F1EC', '#FF4D94', '#FFC24B', '#3DDC97', '#4CC9F0']
-const ACCENT_SWATCHES = ['#FF4D94', '#FFC24B', '#3DDC97', '#4CC9F0', '#F2F1EC']
+const ACTIVE_SWATCHES = ['#F2F2F4', '#FF4D94', '#FFC24B', '#3DDC97', '#4CC9F0']
+const ACCENT_SWATCHES = ['#FF4D94', '#FFC24B', '#3DDC97', '#4CC9F0', '#F2F2F4']
 
 const SWATCH_NAMES: Record<string, string> = {
   '#0b0b0c': 'Preto de palco',
@@ -24,7 +24,7 @@ const SWATCH_NAMES: Record<string, string> = {
   '#17171a': 'Grafite',
   '#0e1520': 'Azul noite',
   '#1a110b': 'Castanho escuro',
-  '#f2f1ec': 'Branco',
+  '#F2F2F4': 'Branco',
   '#ff4d94': 'Rosa',
   '#ffc24b': 'Âmbar',
   '#3ddc97': 'Verde',
@@ -201,7 +201,7 @@ function StagePreview({ theme }: { theme: ConcertTheme }) {
         <div className={styles.stageSection} style={{ color: accent }}>Refrão</div>
         <div
           className={`${styles.stageLine} ${styles.stageActive}`}
-          style={{ background: withAlpha(accent, 0.14), boxShadow: `inset 3px 0 0 ${accent}` }}
+          style={{ background: withAlpha(accent, 0.14), borderRadius: 6 }}
         >
           Leva-me contigo, leva-me daqui
         </div>
@@ -353,7 +353,7 @@ export default function SettingsPage() {
     <div className={styles.page}>
       <header className={styles.header}>
         <h1 className={styles.pageTitle}>Definições</h1>
-        <p className={styles.meta}>Conta · Aparência · Palco</p>
+        <p className={styles.meta}>Conta, aparência e palco</p>
       </header>
 
       <div className={styles.grid}>

@@ -24,6 +24,9 @@ import { cacheProjectDashboard, getCachedProjectDashboard } from '../../lib/conc
 import { runQuery } from '../../lib/offline/net'
 import OfflineConcerts from '../../components/OfflineConcerts'
 import { useOnline } from '../../hooks/useNetworkStatus'
+import { useSlidingIndicator } from '../../lib/motion'
+import { CountUp, IconSwap } from '../../components/Motion'
+import { isSongHidden } from '../../lib/pendingDeletes'
 import styles from './ProjectDashboardPage.module.css'
 import { mapLegacyProjectColor } from '../../lib/projectColor'
 import {
@@ -371,6 +374,7 @@ export default function ProjectDashboardPage() {
   const toast = useToast()
   const { id: projectId } = useParams<{ id: string }>()
   const [searchParams, setSearchParams] = useSearchParams()
+  const tabsIndRef = useSlidingIndicator<HTMLDivElement>('pill')
   const activeTab = (searchParams.get('tab') as Tab) ?? 'setlists'
 
   const [project, setProject] = useState<Project | null>(null)
@@ -455,7 +459,7 @@ export default function ProjectDashboardPage() {
         setProject(cached.project)
         setMyRole(cached.role)
         setSetlists(cached.setlists)
-        setSongs(cached.songs)
+        setSongs(cached.songs.filter(s => !isSongHidden(s.id)))
         setIsOffline(true)
         setLoading(false)
       } else {
@@ -509,7 +513,7 @@ export default function ProjectDashboardPage() {
     const fetchedSongs    = (songsRes.data ?? []) as unknown as SongCard[]
     setMembers((membersRes.data ?? []) as unknown as ProjectMember[])
     setSetlists(fetchedSetlists)
-    setSongs(fetchedSongs)
+    setSongs(fetchedSongs.filter(s => !isSongHidden(s.id)))
     // Count setlist appearances per song
     if (setlistsRes.data && setlistsRes.data.length > 0) {
       const setlistIds = setlistsRes.data.map((s: any) => s.id)
@@ -1023,7 +1027,7 @@ export default function ProjectDashboardPage() {
     const count = s.setlist_songs?.[0]?.count ?? 0
     const when = concertWhen(s.date, now)
     const hasChips = !!when.label
-    const meta = [s.venue, `${count} mús`].filter(Boolean).join(' · ')
+    const meta = [s.venue, `${count} mús`].filter(Boolean).join(', ')
     const open = () => navigate(`/setlist/${s.id}`)
     const isPast = when.kind === 'past'
     const isToday = when.kind === 'today'
@@ -1174,7 +1178,7 @@ export default function ProjectDashboardPage() {
 
         {/* Tabs — segmented mono */}
         <div className={styles.tabsWrap} ref={tabsWrapRef}>
-          <div className={styles.tabs} role="tablist" aria-label="Secções do projeto">
+          <div ref={tabsIndRef} className={styles.tabs} role="tablist" aria-label="Secções do projeto">
             {TABS.map(([id, label]) => (
               <button
                 key={id}
@@ -1203,7 +1207,7 @@ export default function ProjectDashboardPage() {
                 ] as [Tab, string, number][]).map(([tab, label, n]) => (
                   <button key={tab} className={styles.stat} onClick={() => setTab(tab)}>
                     <span className={styles.label}>{label}</span>
-                    <span className={styles.statNum}>{pad2(n)}</span>
+                    <span className={styles.statNum}><CountUp value={n} /></span>
                   </button>
                 ))}
               </div>
@@ -1462,7 +1466,7 @@ export default function ProjectDashboardPage() {
                         >
                           <IconChevronRight />
                           <span className={styles.pastLabel}>
-                            Passados<span className={styles.pastCount}> · {pad2(pastGigs.length)}</span>
+                            Passados<span className={styles.pastCount}> ({pastGigs.length})</span>
                           </span>
                           <span className={styles.pastHint} aria-hidden="true">{pastOpen ? 'Esconder' : 'Mostrar'}</span>
                         </button>
@@ -1591,7 +1595,7 @@ export default function ProjectDashboardPage() {
                                 onClick={() => copyPendingInvite(inv)}
                                 aria-label={`Copiar link do convite para ${inv.email}`}
                               >
-                                {copied ? <><IconCheck /> Copiado</> : <><IconLink /> Copiar link</>}
+                                <IconSwap swapKey={copied ? 'ok' : 'link'}>{copied ? <IconCheck /> : <IconLink />}</IconSwap>{copied ? ' Copiado' : ' Copiar link'}
                               </button>
                             )}
                             <button className={styles.ghostDangerBtn} onClick={() => revokeInvite(inv.id)}>

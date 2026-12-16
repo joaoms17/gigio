@@ -9,7 +9,6 @@
   max-width: 1040px;
   margin: 0 auto;
   padding: 28px 28px 48px;
-  animation: pageIn 0.25s ease-out;
 }
 @media (max-width: 640px) { .page { padding: 16px 16px 32px; } }
 /* Duas colunas a partir de 1024px — a página alarga para acomodar o painel */
@@ -717,12 +716,11 @@
 @media (hover: hover) { .songRow:hover { background: var(--surface-2); } }
 .songRow:active { background: var(--surface-2); }
 
-/* Selecionada (só com o painel visível): inset + barra de sinal 3px */
+/* Selecionada (só com o painel visível): fundo tintado do acento */
 @media (min-width: 1024px) {
   .songRowSelected,
   .songRowSelected:hover {
-    background: var(--surface-2);
-    box-shadow: inset 3px 0 0 var(--accent);
+    background: var(--accent-soft);
   }
   .songRowSelected .songNum { color: var(--accent-text); }
 }
@@ -1532,3 +1530,40 @@
   transition: background-color 0.12s;
 }
 .undoBtn:hover { background: var(--accent-soft); }
+
+/* Menu "Exportar" (PDFs e duplicar) */
+.toolMenuWrap { position: relative; display: flex; }
+.toolMenuWrap > .toolBtn { flex: 1; }
+.toolMenuScrim { position: fixed; inset: 0; z-index: 40; }
+.toolMenu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 41;
+  display: flex;
+  flex-direction: column;
+  min-width: 260px;
+  padding: 6px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-lg);
+}
+.toolMenuItem {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 500;
+  text-align: left;
+  white-space: nowrap;
+}
+.toolMenuItem:active { background: var(--surface-3); }
+@media (hover: hover) { .toolMenuItem:hover { background: var(--surface-2); } }
+@media (max-width: 640px) { .toolMenu { left: auto; right: 0; } }

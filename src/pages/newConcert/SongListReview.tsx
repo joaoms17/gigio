@@ -62,7 +62,7 @@ export default function SongListReview({ importer, showStatus, disabled }: {
                       {artist && <span className={styles.lArtist}>{artist}</span>}
                     </span>
                   )}
-                  {notes.length > 0 && <span className={styles.lNote}>{notes.join(' · ')}</span>}
+                  {notes.length > 0 && <span className={styles.lNote}>{notes.join(', ')}</span>}
                 </div>
                 <div className={styles.lActions}>
                   <button

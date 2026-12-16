@@ -1,4 +1,4 @@
-/* Breadcrumbs v2 — micro-rótulo mono "hardware": PROJETOS / BANDA / MÚSICA */
+/* Caminho de onde se vem (o título da página diz onde se está): Projetos / Banda */
 .crumbs {
   display: flex;
   align-items: center;
@@ -8,11 +8,8 @@
   margin: 0 0 6px -8px;      /* alinha o texto do 1.º item com a margem da página */
   min-width: 0;
   max-width: calc(100% + 8px);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: 14px;
+  font-weight: 500;
   line-height: 1.2;
 }
 

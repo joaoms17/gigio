@@ -26,6 +26,9 @@ import { getPendingOrder, loadConcert, onOfflineChange, patchConcert, setPending
 import { fetchConcert, markCopiesStale, sendOrder } from '../../lib/offline/sync'
 import { autoSyncSong } from '../../lib/autoSync'
 import type { Setlist, SetlistSong, Song } from '../../types'
+import { useRubberBand } from '../../lib/motion'
+import { CountUp } from '../../components/Motion'
+import { isSongHidden } from '../../lib/pendingDeletes'
 import styles from './SetlistPage.module.css'
 import { mapLegacyProjectColor } from '../../lib/projectColor'
 
@@ -92,8 +95,8 @@ const P = {
   mic: <><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></>,
 }
 
-function SortableSongRow({ ss, index, last, selected, readOnly, onSelect, onEdit, onRemove, onOverrides, onLocked }: {
-  ss: Row; index: number; last: boolean; selected: boolean; readOnly: boolean
+function SortableSongRow({ ss, index, last, selected, leaving, readOnly, onSelect, onEdit, onRemove, onOverrides, onLocked }: {
+  ss: Row; index: number; last: boolean; selected: boolean; leaving?: boolean; readOnly: boolean
   onSelect: (ss: Row) => void
   onEdit: (songId: string) => void; onRemove: (id: string) => void
   onOverrides: (ss: Row) => void
@@ -118,7 +121,7 @@ function SortableSongRow({ ss, index, last, selected, readOnly, onSelect, onEdit
     <div
       ref={setNodeRef}
       style={style}
-      className={`${styles.songRow} ${last ? styles.songRowLast : ''} ${isDragging ? styles.dragging : ''} ${selected ? styles.songRowSelected : ''}`}
+      className={`${styles.songRow} ${last ? styles.songRowLast : ''} ${isDragging ? styles.dragging : ''} ${selected ? styles.songRowSelected : ''} ${leaving ? 'item-leave' : ''}`}
       onClick={onRowClick}
     >
       <button
@@ -159,7 +162,7 @@ function SortableSongRow({ ss, index, last, selected, readOnly, onSelect, onEdit
           {/* Sem rede não se define nada: o atalho sai (o tom/notas que há continua a abrir-se) */}
           {!hasOverrides && !readOnly && (
             <button className={styles.ghostChip} onClick={openOv} aria-label="Definir tom e notas neste concerto">
-              <Ico size={12} sw={2.4}>{P.plus}</Ico>Tom · notas
+              <Ico size={12} sw={2.4}>{P.plus}</Ico>Tom e notas
             </button>
           )}
         </div>
@@ -235,6 +238,9 @@ export default function SetlistPage() {
   const [projectName, setProjectName] = useState<string | null>(null)
   const [projectColor, setProjectColor] = useState<string | null>(null)
   const [songs, setSongs] = useState<Row[]>([])
+  const [leavingRows, setLeavingRows] = useState<Set<string>>(() => new Set())
+  const [exportMenu, setExportMenu] = useState(false)
+  const rowsRubberRef = useRubberBand<HTMLDivElement>()
   const [library, setLibrary] = useState<Song[]>([])
   const [librarySearch, setLibrarySearch] = useState('')
   const [libSelection, setLibSelection] = useState<Set<string>>(new Set())
@@ -302,7 +308,7 @@ export default function SetlistPage() {
     setName(c.setlist.name)
     setVenue(c.setlist.venue ?? '')
     setDate(c.setlist.date ?? '')
-    setSongs(applyPendingOrder(c.rows as Row[], pendingIds))
+    setSongs(applyPendingOrder(c.rows as Row[], pendingIds).filter(r => !isSongHidden(r.song_id)))
     setSongsLoading(false)
     setUnavailable(null)
   }
@@ -435,7 +441,7 @@ export default function SetlistPage() {
     const parts = [`${synced} de ${pending.length} ${pending.length === 1 ? 'música sincronizada' : 'músicas sincronizadas'}`]
     if (nomatch) parts.push(`${nomatch} sem resultado que corresponda (sincroniza à mão ou no editor com "Procurar sync online")`)
     if (failed) parts.push(`${failed} com erro (rede ou permissões)`)
-    toast(parts.join(' · '), { type: synced || !failed ? 'success' : 'error' })
+    toast(parts.join(', '), { type: synced || !failed ? 'success' : 'error' })
   }
 
   async function saveForOffline() {
@@ -658,9 +664,20 @@ export default function SetlistPage() {
   async function removeSong(ssId: string) {
     const row = songs.find(s => s.id === ssId)
     if (!row || blocked('Tirar músicas do concerto precisa de rede')) return
+    // A linha sai já (animada); o servidor responde em paralelo
+    setLeavingRows(prev => new Set(prev).add(ssId))
+    const leave = setTimeout(() => {
+      setSongs(prev => prev.filter(s => s.id !== ssId))
+      setLeavingRows(prev => { const n = new Set(prev); n.delete(ssId); return n })
+    }, 260)
     const { error } = await supabase.from('setlist_songs').delete().eq('id', ssId)
-    if (error) { toast('Erro ao remover: ' + error.message, { type: 'error' }); return }
-    setSongs(prev => prev.filter(s => s.id !== ssId))
+    if (error) {
+      clearTimeout(leave)
+      setLeavingRows(prev => { const n = new Set(prev); n.delete(ssId); return n })
+      setSongs(prev => prev.some(s => s.id === ssId) ? prev : [...prev, row].sort((a, b) => a.position - b.position))
+      toast('Erro ao remover: ' + error.message, { type: 'error' })
+      return
+    }
     if (undoTimerRef.current) clearTimeout(undoTimerRef.current)
     setRemovedSong(row)
     undoTimerRef.current = setTimeout(() => setRemovedSong(null), 6000)
@@ -908,7 +925,7 @@ export default function SetlistPage() {
                   aria-label="Data do concerto"
                 />
               </label>
-              <span className={styles.metaSep} aria-hidden="true">·</span>
+              <span className="sep-gap" aria-hidden="true" />
               <div className={styles.venueWrap}>
                 <label className={styles.metaField}>
                   <span className={styles.metaBox}>
@@ -930,7 +947,7 @@ export default function SetlistPage() {
                   </span>
                 </label>
                 {showVenueDrop && (
-                  <div className={styles.venueDrop} role="listbox" aria-label="Sugestões de local">
+                  <div className={`${styles.venueDrop} mask-reveal`} role="listbox" aria-label="Sugestões de local">
                     {venueSuggestions.map((s, i) => (
                       <div key={i} className={styles.venueDropItem} role="option" aria-selected={false}
                         onMouseDown={e => { e.preventDefault(); saveVenue(s.name) }}
@@ -942,11 +959,11 @@ export default function SetlistPage() {
                   </div>
                 )}
               </div>
-              <span className={`${styles.metaSep} ${styles.metaSepCount}`} aria-hidden="true">·</span>
+              <span className={`sep-gap ${styles.metaSepCount}`} aria-hidden="true" />
               {/* "12 mús" — a mesma abreviatura das linhas de Concertos, Palco e Dashboard */}
               <span className={styles.metaCount}>
-                {songs.length} mús
-                {totalMin > 0 ? ` · ${durationLabel}` : ''}
+                <CountUp value={songs.length} /> mús
+                {totalMin > 0 ? `, ${durationLabel}` : ''}
               </span>
             </div>
 
@@ -966,14 +983,14 @@ export default function SetlistPage() {
                   {status === 'readonly' ? (
                     <>
                       <span className={`${styles.offlineStatusLed} ${styles.offlineStatusLedWarn}`} aria-hidden="true" />
-                      <span className={`${styles.offlineStatusMain} ${styles.offlineStatusItem}`}>Sem ligação · só leitura</span>
-                      {shownAt && <span className={styles.offlineStatusItem}>· Cópia guardada {savedAtLabel(shownAt, new Date())}</span>}
+                      <span className={`${styles.offlineStatusMain} ${styles.offlineStatusItem}`}>Sem ligação, só leitura</span>
+                      {shownAt && <span className={styles.offlineStatusItem}>Cópia guardada {savedAtLabel(shownAt, new Date())}</span>}
                     </>
                   ) : status === 'checking' ? null : status === 'saved' && copySavedAt ? (
                     <>
                       <span className={styles.offlineStatusLed} aria-hidden="true" />
                       <span className={`${styles.offlineStatusMain} ${styles.offlineStatusItem}`}>Disponível offline</span>
-                      <span className={styles.offlineStatusItem}>· Guardado {savedAtLabel(copySavedAt, new Date())}</span>
+                      <span className={styles.offlineStatusItem}>Guardado {savedAtLabel(copySavedAt, new Date())}</span>
                     </>
                   ) : status === 'blocked' ? (
                     <>
@@ -1001,16 +1018,14 @@ export default function SetlistPage() {
 
           <div className={styles.headActions}>
             {/* Ação-assinatura: largura natural (ícone + padding), igual ao Palco */}
-            <button className={styles.concertBtn} onClick={() => navigate(`/setlist/${id}/concert`)}>
+            <button data-magnetic className={styles.concertBtn} onClick={() => navigate(`/setlist/${id}/concert`)}>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" aria-hidden="true" focusable="false">
                 <path d="M7 4.5v15l12.5-7.5L7 4.5Z" />
               </svg>
               Iniciar concerto
             </button>
-            {/* Barra de ferramentas: botões secundários SOLTOS — o mesmo tratamento
-                do Repertório ("Lista PDF", "Repertório PDF", ambos com download).
-                Sempre UMA linha, sem scroll. Telemóvel: colunas iguais, ícone por
-                cima do rótulo e "PDF" como micro-etiqueta mono por baixo */}
+            {/* Barra de ferramentas: poucos botões secundários (Importar, Exportar,
+                Sync em falta) — o resto vive no menu Exportar. Sempre UMA linha */}
             <div className={styles.toolbar} role="group" aria-label="Mais ações do concerto">
               {/* Importar escreve no alinhamento (setlist_songs): só o dono do concerto pode — senão
                   as músicas novas eram criadas no repertório e o alinhamento recusado (RLS) */}
@@ -1019,23 +1034,45 @@ export default function SetlistPage() {
                   <Ico size={16}>{P.import}</Ico><span className={styles.toolLabel}>Importar</span>
                 </button>
               )}
-              <button className={styles.toolBtn} onClick={() => exportPdf(false)} title="Exportar a lista de músicas em PDF">
-                <Ico size={16}>{P.download}</Ico>
-                <span className={styles.toolLabel}>Lista <span className={styles.toolTag}>PDF</span></span>
-              </button>
-              <button className={styles.toolBtn} onClick={() => exportPdf(true)} title="Exportar o repertório com letras em PDF">
-                <Ico size={16}>{P.download}</Ico>
-                <span className={styles.toolLabel}>Repertório <span className={styles.toolTag}>PDF</span></span>
-              </button>
+              {/* Exportar e duplicar num só botão (menos escolhas à vista) */}
+              <div className={styles.toolMenuWrap}>
+                <button
+                  className={styles.toolBtn}
+                  onClick={() => setExportMenu(v => !v)}
+                  aria-haspopup="menu"
+                  aria-expanded={exportMenu}
+                  title="Exportar em PDF ou duplicar o concerto"
+                >
+                  <Ico size={16}>{P.download}</Ico><span className={styles.toolLabel}>Exportar</span>
+                </button>
+                {exportMenu && (
+                  <>
+                    <div className={styles.toolMenuScrim} onClick={() => setExportMenu(false)} aria-hidden="true" />
+                    <div className={styles.toolMenu} role="menu" aria-label="Exportar" onKeyDown={e => { if (e.key === 'Escape') setExportMenu(false) }}>
+                      <button role="menuitem" className={styles.toolMenuItem} autoFocus onClick={() => { setExportMenu(false); exportPdf(false) }}>
+                        <Ico size={16}>{P.download}</Ico>Lista em PDF
+                      </button>
+                      <button role="menuitem" className={styles.toolMenuItem} onClick={() => { setExportMenu(false); exportPdf(true) }}>
+                        <Ico size={16}>{P.download}</Ico>Repertório em PDF, com letras
+                      </button>
+                      <button
+                        role="menuitem"
+                        className={`${styles.toolMenuItem} ${readOnly ? styles.isOff : ''}`}
+                        aria-disabled={readOnly || undefined}
+                        onClick={() => { setExportMenu(false); if (!blocked('Duplicar precisa de rede')) setDuplicating(true) }}
+                      >
+                        <Ico size={16}>{P.copy}</Ico>Duplicar para outro projeto
+                      </button>
+                    </div>
+                  </>
+                )}
+              </div>
               {songs.some(r => r.song && !r.song.has_sync) && (
                 <button className={`${styles.toolBtn} ${readOnly ? styles.isOff : ''}`} onClick={syncMissing} disabled={!!autoSync} aria-disabled={readOnly || undefined} title="Procurar no LRCLIB a sincronização das músicas sem sync">
                   <Ico size={16}>{P.sync}</Ico>
-                  <span className={styles.toolLabel}>{autoSync ? `${autoSync.done}/${autoSync.total}` : 'Sync'} <span className={styles.toolTag}>{autoSync ? 'A procurar' : 'Em falta'}</span></span>
+                  <span className={styles.toolLabel}>{autoSync ? `${autoSync.done}/${autoSync.total}` : 'Sync'} <span className={styles.toolTag}>{autoSync ? 'a procurar' : 'em falta'}</span></span>
                 </button>
               )}
-              <button className={`${styles.toolBtn} ${readOnly ? styles.isOff : ''}`} onClick={() => { if (!blocked('Duplicar precisa de rede')) setDuplicating(true) }} aria-disabled={readOnly || undefined} title="Duplicar para outro projeto">
-                <Ico size={16}>{P.copy}</Ico><span className={styles.toolLabel}>Duplicar</span>
-              </button>
             </div>
           </div>
         </header>
@@ -1047,7 +1084,7 @@ export default function SetlistPage() {
               <span className={styles.listLabel}>
                 {projectColor && <span className={styles.led} style={{ background: projectColor }} aria-hidden="true" />}
                 <span className={styles.listLabelText}>Alinhamento</span>
-                {songs.length > 0 && <span className={styles.listCount}>· {pad2(songs.length)}</span>}
+                {songs.length > 0 && <span className={styles.listCount}><CountUp value={songs.length} /></span>}
               </span>
               <div className={styles.listHeadActions}>
                 {songs.length > 0 && (
@@ -1081,7 +1118,7 @@ export default function SetlistPage() {
                 </button>
               </div>
             ) : (
-              <div className={`${styles.rows} ${editMode ? styles.rowsEdit : ''}`}>
+              <div ref={rowsRubberRef} className={`${styles.rows} ${editMode ? styles.rowsEdit : ''}`}>
                 <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
                   <SortableContext items={songs.map(s => s.id)} strategy={verticalListSortingStrategy}>
                     {songs.map((ss, i) => (
@@ -1091,6 +1128,7 @@ export default function SetlistPage() {
                         index={i}
                         last={i === songs.length - 1}
                         selected={selectedRow?.id === ss.id}
+                        leaving={leavingRows.has(ss.id)}
                         readOnly={readOnly}
                         onSelect={row => setSelectedId(row.id)}
                         onEdit={songId => { if (!blocked('Editar a música precisa de rede')) navigate(`/songs/${songId}?setlist=${id}`) }}
@@ -1122,14 +1160,13 @@ export default function SetlistPage() {
             ) : (
               <>
                 <div className={styles.previewHeader}>
-                  <div className={styles.previewKicker}>
-                    <span className={styles.previewKickerNum}>{pad2(selectedIndex + 1)}</span>
-                    <span>/ {pad2(songs.length)}</span>
-                    {selectedDur && <><span aria-hidden="true">·</span><span>{selectedDur}</span></>}
-                    {selectedRow.song?.has_sync && <span className={styles.syncChip}>Sync</span>}
-                  </div>
                   <h2 className={styles.previewSongTitle}>{selectedRow.song?.title}</h2>
                   {selectedRow.song?.artist && <div className={styles.previewArtist}>{selectedRow.song.artist}</div>}
+                  <div className="sub-line">
+                    <span>{selectedIndex + 1} de {songs.length}</span>
+                    {selectedDur && <span>{selectedDur}</span>}
+                    {selectedRow.song?.has_sync && <span className={styles.syncChip}>Sync</span>}
+                  </div>
                   {overrideItems.length > 0 && (
                     <div className={styles.ovSummary} aria-label="Alterações neste concerto">
                       <span className={styles.ovSummaryLabel}>Neste concerto</span>
@@ -1198,12 +1235,8 @@ export default function SetlistPage() {
           >
             <div className={styles.modalHeader}>
               <div className={styles.modalHeadText}>
-                <div className={styles.kicker}>
-                  <span className={styles.kickerLed} aria-hidden="true" />
-                  Só neste concerto
-                </div>
                 <h2 id="ov-title" className={styles.modalTitle}>{overrideRow.song?.title}</h2>
-                <p className={styles.modalSub}>Não altera a música original.</p>
+                <p className={styles.modalSub}>Só neste concerto. Não altera a música original.</p>
               </div>
               <button className={styles.closeBtn} onClick={() => setOverrideRow(null)} aria-label="Fechar">
                 <Ico size={20}>{P.close}</Ico>
@@ -1320,8 +1353,7 @@ export default function SetlistPage() {
           >
             <div className={styles.modalHeader}>
               <div className={styles.modalHeadText}>
-                <div className={styles.kicker}>Adicionar ao alinhamento</div>
-                <h2 id="lib-title" className={styles.modalTitle}>Biblioteca</h2>
+                <h2 id="lib-title" className={styles.modalTitle}>Adicionar ao alinhamento</h2>
               </div>
               <button className={styles.closeBtn} onClick={closeLibrary} aria-label="Fechar">
                 <Ico size={20}>{P.close}</Ico>
@@ -1415,7 +1447,7 @@ export default function SetlistPage() {
 
       {removedSong && (
         <div className={styles.undoSnackbar} role="status">
-          <span className={styles.undoText}>Música removida</span>
+          <span className={styles.undoText}>«{removedSong.song?.title ?? 'Música'}» removida</span>
           <button className={styles.undoBtn} onClick={undoRemove}>Anular</button>
         </div>
       )}

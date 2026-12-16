@@ -40,6 +40,7 @@ import CopyStep, { type CopySongsState } from './CopyStep'
 import LibraryStep from './LibraryStep'
 import ReviewStep from './ReviewStep'
 import { IconAlert, IconBack, IconClose } from './icons'
+import { useStepClass } from '../../lib/motion'
 import styles from './NewConcertPage.module.css'
 
 const STEP_PARAM = 'passo'
@@ -118,7 +119,7 @@ function summaryText(res: ImportCommitResult, inserted: number): string {
     const names = res.items.filter(i => !i.songId).slice(0, 3).map(i => `“${i.title}”`).join(', ')
     parts.push(`${res.failed} não ${res.failed === 1 ? 'entrou' : 'entraram'}: ${names}${res.failed > 3 ? '…' : ''}`)
   }
-  return parts.join(' · ')
+  return parts.join(', ')
 }
 
 export default function NewConcertPage() {
@@ -234,6 +235,8 @@ export default function NewConcertPage() {
 
   // Revisão sem origem (ex.: recarregar a página em ?passo=rever sem rascunho) → início
   const view: View = urlView === 'review' && !mode ? 'start' : urlView
+  // Avançar entra pela direita, voltar pela esquerda
+  const stepClass = useStepClass(view === 'start' ? 0 : view === 'review' ? 2 : 1)
   const viewRef = useRef(view)
   useLayoutEffect(() => { viewRef.current = view })
 
@@ -492,7 +495,7 @@ export default function NewConcertPage() {
       setListOrigin({
         key,
         project: c.bandId,
-        label: `Cópia de ${c.name}${c.date ? ` · ${shortDate(c.date)}` : ''}`,
+        label: `Cópia de ${c.name}${c.date ? `, ${shortDate(c.date)}` : ''}`,
         // Músicas que o utilizador não vê (permissões) ficam de fora — a revisão diz quantas
         hidden: Math.max(0, c.songCount - songs.length),
       })
@@ -572,7 +575,7 @@ export default function NewConcertPage() {
 
   function clearPicked() {
     if (picked.length === 0) return
-    setPickUndo({ prev: picked, label: `Seleção limpa · ${songsLabel(picked.length)}` })
+    setPickUndo({ prev: picked, label: `Seleção limpa (${songsLabel(picked.length)})` })
     setPicked([])
   }
 
@@ -626,17 +629,17 @@ export default function NewConcertPage() {
   let suggestedName: string
   if (mode === 'copy' && impList.source?.name) {
     const base = stripDateSuffix(impList.source.name)
-    suggestedName = shortWhen ? `${base} · ${shortWhen}` : base
+    suggestedName = shortWhen ? `${base}, ${shortWhen}` : base
   } else if (mode === 'import' && impFile.source?.name) {
     suggestedName = impFile.source.name
   } else {
     const base = venue.trim() || (projectId ? projectName : '')
-    suggestedName = base ? (shortWhen ? `${base} · ${shortWhen}` : base) : (shortWhen ? `Concerto · ${shortWhen}` : 'Novo concerto')
+    suggestedName = base ? (shortWhen ? `${base}, ${shortWhen}` : base) : (shortWhen ? `Concerto de ${shortWhen}` : 'Novo concerto')
   }
   const nameValue = nameDraft ?? suggestedName
 
   const sourceText = mode === 'import' && impFile.source
-    ? [`Importada de ${SOURCE_FROM[impFile.source.kind]}`, impFile.source.name].filter(Boolean).join(' · ')
+    ? [`Importada de ${SOURCE_FROM[impFile.source.kind]}`, impFile.source.name].filter(Boolean).join(': ')
     : (mode === 'copy' || mode === 'library') && listOrigin ? listOrigin.label : null
 
   const crossProject = !!listOrigin && listOrigin.project !== projectId
@@ -815,7 +818,7 @@ export default function NewConcertPage() {
       info: picked.length > 0
         ? <span><b>{pad2(picked.length)}</b> escolhida{picked.length === 1 ? '' : 's'}</span>
         : <span>Nenhuma escolhida</span>,
-      sub: pickUndo ? pickUndo.label : picked.map(s => s.title).join(' · '),
+      sub: pickUndo ? pickUndo.label : picked.map(s => s.title).join(', '),
       secondary: pickUndo ? (
         <button type="button" className={styles.ghostBtn} onClick={undoPick}>Desfazer</button>
       ) : undefined,
@@ -835,7 +838,7 @@ export default function NewConcertPage() {
       else if (cp) {
         pct = cp.total ? cp.done / cp.total : null
         if (cp.phase === 'resolving') {
-          label = cp.current === 'A carregar o repertório…' ? cp.current : `A procurar letras · ${pad2(cp.done)}/${pad2(cp.total)}`
+          label = cp.current === 'A carregar o repertório…' ? cp.current : `A procurar letras ${cp.done}/${cp.total}`
         } else {
           label = `A criar ${pad2(Math.min(cp.done + 1, cp.total))}/${pad2(cp.total)}`
           sub = cp.current || null
@@ -858,7 +861,7 @@ export default function NewConcertPage() {
           />
           <span className={styles.barPrimaryText}>
             Criar em <span className={styles.barPrimaryName}>{projectName}</span>
-            {count > 0 && <> · {count}<span className={styles.barPrimaryUnit}>{`\u00A0música${count === 1 ? '' : 's'}`}</span></>}
+            {count > 0 && <>, {count}<span className={styles.barPrimaryUnit}>{`\u00A0música${count === 1 ? '' : 's'}`}</span></>}
           </span>
         </span>
       )
@@ -866,7 +869,7 @@ export default function NewConcertPage() {
     bar = {
       info: creating
         ? <span>{label}</span>
-        : <span className={styles.barInfoText}>{[date ? shortDate(date) : 'Sem data', venue.trim()].filter(Boolean).join(' · ')}</span>,
+        : <span className={styles.barInfoText}>{[date ? shortDate(date) : 'Sem data', venue.trim()].filter(Boolean).join(', ')}</span>,
       sub: creating ? sub : MODE_LABEL[mode],
       progress: creating ? pct : undefined,
       optionalInfo: !creating,
@@ -910,10 +913,10 @@ export default function NewConcertPage() {
           <div className={styles.headMeta}>
             <ol className={styles.steps} aria-label="Passos">
               <li className={view !== 'review' ? styles.stepOn : ''} aria-current={view !== 'review' ? 'step' : undefined}>
-                <span className={styles.stepNum}>01</span>Origem
+                Origem
               </li>
               <li className={view === 'review' ? styles.stepOn : ''} aria-current={view === 'review' ? 'step' : undefined}>
-                <span className={styles.stepNum}>02</span>Rever e criar
+                Rever e criar
               </li>
             </ol>
             {date && (
@@ -943,6 +946,7 @@ export default function NewConcertPage() {
         />
       </header>
 
+      <div key={view} className={stepClass}>
       {view === 'start' && (
         <StartStep
           importer={sourceImporter}
@@ -1024,6 +1028,7 @@ export default function NewConcertPage() {
           onDiscard={mode === 'import' ? () => void discardImport() : undefined}
         />
       )}
+      </div>
 
       {bar && (
         <div className={styles.actionBar}>

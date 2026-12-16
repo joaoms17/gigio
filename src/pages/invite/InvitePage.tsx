@@ -19,6 +19,7 @@ import {
   savePendingInvite,
 } from '../../lib/invites'
 import { mapLegacyProjectColor } from '../../lib/projectColor'
+import { IconSwap } from '../../components/Motion'
 import styles from './InvitePage.module.css'
 import Wordmark from '../../components/Wordmark'
 
@@ -116,7 +117,7 @@ function Shell({ children, busy }: { children: ReactNode; busy?: boolean }) {
           <div className={styles.brandTitle}>
             <Wordmark className={styles.wordmark} />
           </div>
-          <p className={styles.brandLine}>Setlists · Letras · Palco</p>
+          <p className={styles.brandLine}>Setlists, letras e palco</p>
         </header>
         {/* Só ≥768: enche a coluna da marca como no login */}
         <ol className={styles.benefits} aria-label="O que o gigio faz">
@@ -363,7 +364,7 @@ export default function InvitePage() {
       return (
         <Shell>
           <div className={`${styles.stateIcon} ${member ? styles.stateSuccess : styles.stateError}`}>
-            {member ? <IconCheck /> : <IconX />}
+            <IconSwap swapKey={member ? 'ok' : 'x'}>{member ? <IconCheck /> : <IconX />}</IconSwap>
           </div>
           <h1 className={styles.title}>{inviteProblem.title}</h1>
           <p className={styles.sub}>{inviteProblem.message}</p>
@@ -422,9 +423,9 @@ export default function InvitePage() {
         </div>
         <p className={styles.metaLine}>
           {typeLabel}
-          <span className={styles.sep} aria-hidden="true">·</span>
+          <span className="sep-gap" aria-hidden="true" />
           {roleLabel}
-          <span className={styles.sep} aria-hidden="true">·</span>
+          <span className="sep-gap" aria-hidden="true" />
           Expira a {expiry}
         </p>
         <p className={styles.inviteMsg}>

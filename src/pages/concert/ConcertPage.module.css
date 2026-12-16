@@ -146,7 +146,6 @@
   border-radius: 2px;
   background: var(--stage-accent);
   flex-shrink: 0;
-  animation: livePulse 1.6s infinite;
 }
 /* Sem rede: "OFFLINE" no lugar de "AO VIVO", com o LED apagado (só
    contorno, sem pulsar) — é um estado, não um alarme: o concerto está todo
@@ -395,29 +394,22 @@
 }
 .alignCenter .lyricLine { text-align: center; }
 
-/* Linha ativa — faixa de leitura (teleponto): fundo tintado + barra de acento */
+/* Linha ativa — faixa de leitura (teleponto): fundo tintado, cantos suaves */
 .lyricActive {
   font-weight: 800;
   background: var(--stage-accent-soft);
-  box-shadow: inset 3px 0 0 var(--stage-accent);
+  border-radius: 8px;
 }
 
 /* Já cantado — esmorece, mas continua legível num relance (≥3:1 em letra grande) */
 .past { opacity: 0.42; }
 
-/* Parado a meio da música: a barra da linha ativa pulsa (vê-se sem olhar
+/* Parado a meio da música: a faixa da linha ativa respira (vê-se sem olhar
    para o footer) */
-.lyricActive.lyricPaused { box-shadow: none; }
-.lyricPaused::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  width: 3px;
-  background: var(--stage-accent);
-  pointer-events: none;
-  animation: cuePulse 1.6s ease-in-out infinite;
+.lyricActive.lyricPaused { animation: pausedBand 1.6s ease-in-out infinite; }
+@keyframes pausedBand {
+  0%, 100% { background: var(--stage-accent-soft); }
+  50%      { background: transparent; }
 }
 
 /* "Estamos aqui" — flash curto na linha tocada/ajustada, a esbater.
@@ -446,7 +438,7 @@
   inset: 0;
   z-index: -1;
   background: var(--stage-accent-soft);
-  box-shadow: inset 3px 0 0 var(--stage-accent);
+  border-radius: 8px;
   pointer-events: none;
   animation: cuePulse 1.6s ease-in-out infinite;
 }
@@ -482,7 +474,6 @@
   height: 8px;
   border-radius: 2px;
   background: var(--stage-accent);
-  animation: cuePulse 1.6s ease-in-out infinite;
 }
 .cueHintPlay {
   display: inline-flex;
@@ -927,8 +918,7 @@
 }
 .row:first-child { border-top: none; }
 .rowCurrent {
-  background: rgba(255, 255, 255, 0.06);
-  box-shadow: inset 3px 0 0 var(--stage-accent);
+  background: rgba(255, 255, 255, 0.08);
 }
 /* Já tocada: só o título esmorece (opacidade na linha inteira deixava o
    número mono abaixo de 3:1) */
@@ -1105,7 +1095,7 @@ button.rowMain:active { background: rgba(255, 255, 255, 0.08); }
   height: 28px;
   transform: translate(-50%, -50%);
   border-radius: 3px;
-  background: #F2F1EC;
+  background: #F2F2F4;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
   pointer-events: none;
   transition: left 0.08s linear;

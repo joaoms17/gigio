@@ -63,10 +63,6 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
             onClick={e => e.stopPropagation()}
           >
             <div className={styles.body}>
-              <div className={styles.kicker} aria-hidden="true">
-                <span className={styles.kickerLed} />
-                {opts.danger ? 'Atenção' : 'Confirmar'}
-              </div>
               {opts.title && <h2 id={titleId} className={styles.title}>{opts.title}</h2>}
               <div id={messageId} className={styles.message}>{opts.message}</div>
             </div>

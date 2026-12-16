@@ -3,6 +3,8 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { signIn, signUp } from '../../lib/auth'
 import { supabase } from '../../lib/supabase'
 import { useToast } from '../../components/Toast'
+import { useSlidingIndicator } from '../../lib/motion'
+import { IconSwap } from '../../components/Motion'
 import styles from './AuthPage.module.css'
 import Wordmark from '../../components/Wordmark'
 
@@ -83,6 +85,7 @@ function IconArrowRight() {
 
 export default function AuthPage() {
   const [mode, setMode] = useState<'login' | 'register'>('login')
+  const modeTabsRef = useSlidingIndicator<HTMLDivElement>('pill')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
@@ -191,7 +194,7 @@ export default function AuthPage() {
           <h1 className={styles.brandTitle}>
             <Wordmark className={styles.wordmark} />
           </h1>
-          <p className={styles.brandLine}>Setlists · Letras · Palco</p>
+          <p className={styles.brandLine}>Setlists, letras e palco</p>
         </header>
 
         {/* Setlist de benefícios (só ≥768) — irmã do cabeçalho para a grelha
@@ -235,7 +238,7 @@ export default function AuthPage() {
                       aria-label={showNewPassword ? 'Ocultar password' : 'Mostrar password'}
                       onClick={() => setShowNewPassword(v => !v)}
                     >
-                      {showNewPassword ? <IconEyeOff /> : <IconEye />}
+                      <IconSwap swapKey={showNewPassword ? 'off' : 'on'}>{showNewPassword ? <IconEyeOff /> : <IconEye />}</IconSwap>
                     </button>
                   </div>
                 </div>
@@ -247,7 +250,7 @@ export default function AuthPage() {
             </>
           ) : (
             <>
-              <div className={styles.modeTabs} role="tablist" aria-label="Entrar ou criar conta">
+              <div ref={modeTabsRef} className={styles.modeTabs} role="tablist" aria-label="Entrar ou criar conta">
                 <button
                   type="button"
                   role="tab"
@@ -320,7 +323,7 @@ export default function AuthPage() {
                       aria-label={showPassword ? 'Ocultar password' : 'Mostrar password'}
                       onClick={() => setShowPassword(v => !v)}
                     >
-                      {showPassword ? <IconEyeOff /> : <IconEye />}
+                      <IconSwap swapKey={showPassword ? 'off' : 'on'}>{showPassword ? <IconEyeOff /> : <IconEye />}</IconSwap>
                     </button>
                   </div>
                 </div>

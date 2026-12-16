@@ -312,7 +312,6 @@
 }
 .playKeyOn .playLed {
   background: var(--accent);
-  animation: livePulse 1.6s infinite;
 }
 
 /* Contadores mono */
@@ -664,11 +663,10 @@
 .lineRow + .lineRow { border-top: 1px solid var(--border); }
 .lineRow:active { background: var(--surface-2); }
 
-/* Linha ativa — fundo --surface-2 + barra de sinal à esquerda */
+/* Linha ativa — fundo tintado do acento */
 .lineActive,
 .lineActive:active {
-  background: var(--surface-2);
-  box-shadow: inset 3px 0 0 var(--accent);
+  background: var(--accent-soft);
 }
 
 /* Nº de linha (.num da spec: sempre --text3; só a ativa ganha o acento)

@@ -18,6 +18,7 @@ import { useToast } from '../../components/Toast'
 import { parseRgb, withAlpha, toneOfBg } from '../../components/LyricsView'
 import { segmentStyle, stripLyricsFormat } from '../../lib/lyricsFormat'
 import type { SetlistSong, Song, ConcertTheme, LyricLine } from '../../types'
+import { IconSwap } from '../../components/Motion'
 import styles from './ConcertPage.module.css'
 import { DEFAULT_CONCERT_THEME, normalizeConcertTheme } from '../../lib/concertTheme'
 import {
@@ -1051,7 +1052,7 @@ export default function ConcertPage() {
     const title = songs[target]?.song?.title
     showChip({
       label,
-      value: `${target > songIdx ? '→' : '←'} ${pad2(target + 1)}${title ? ` · ${title}` : ''}`,
+      value: `${target > songIdx ? '→' : '←'} ${pad2(target + 1)}${title ? ` ${title}` : ''}`,
       live: true,
       ms: ARM_MS,
     })
@@ -1724,10 +1725,10 @@ export default function ConcertPage() {
         <div className={styles.panelHead}>
           <span className={styles.panelTitle}>
             Alinhamento
-            <span aria-hidden="true"> · </span>
+            <span className="sep-gap" aria-hidden="true" />
             {songs.length}<span className={styles.srOnly}> {songs.length === 1 ? 'música' : 'músicas'}</span>
             {totalLabel && <>
-              <span aria-hidden="true"> · </span>
+              {', '}
               {totalLabel}
             </>}
           </span>
@@ -1763,7 +1764,7 @@ export default function ConcertPage() {
                 <span className={styles.rowNum}>{pad2(i + 1)}</span>
                 <span className={styles.rowText}>
                   {isArmed
-                    ? <span className={styles.rowTag}>Toca de novo · saltar</span>
+                    ? <span className={styles.rowTag}>Toca de novo, saltar</span>
                     : isNext && <span className={styles.rowTag}>A seguir</span>}
                   <span className={styles.rowTitle}>{title}</span>
                 </span>
@@ -1898,7 +1899,7 @@ export default function ConcertPage() {
           {(displayKey || concertName) && (
             <div className={styles.headerSub}>
               {displayKey && <span>Tom <span className={styles.keyVal}>{displayKey}</span></span>}
-              {displayKey && concertName && <span aria-hidden="true"> · </span>}
+              {displayKey && concertName && <span className="sep-gap" aria-hidden="true" />}
               {concertName && <span>{concertName}</span>}
             </div>
           )}
@@ -2080,7 +2081,6 @@ export default function ConcertPage() {
                     <div className={styles.cueHint}>
                       <span className={styles.cueHintLed} aria-hidden="true" />
                       <span>Toca na 1.ª linha quando entrares</span>
-                      <span aria-hidden="true">·</span>
                       <span className={styles.cueHintPlay}>
                         ou {ICONS.playSmall}<span className={styles.srOnly}>Reproduzir</span>
                       </span>
@@ -2192,20 +2192,16 @@ export default function ConcertPage() {
                   <span className={`${styles.syncChipLed} ${chip.live ? '' : styles.syncChipLedOff}`} aria-hidden="true" />
                   <span className={styles.syncChipLabel}>{chip.label}</span>
                   {chip.value && <>
-                    <span aria-hidden="true">·</span>
                     <span className={styles.syncChipTime}>{chip.value}</span>
                   </>}
                   {chip.suffix && <>
-                    <span aria-hidden="true">·</span>
                     <span className={styles.syncChipLabel}>{chip.suffix}</span>
                   </>}
                 </span>
               ) : pausedMidSong ? (
                 <span className={`${styles.syncChip} ${styles.pauseTag}`}>
                   {ICONS.pauseSmall}
-                  <span>Em pausa</span>
-                  <span aria-hidden="true">·</span>
-                  <span>Toca na linha para retomar</span>
+                  <span>Em pausa. Toca na linha para retomar</span>
                 </span>
               ) : null}
             </div>
@@ -2304,7 +2300,7 @@ export default function ConcertPage() {
                       title={playing ? 'Pausar (espaço)' : 'Reproduzir (espaço)'}
                       aria-label={playing ? 'Pausar' : 'Reproduzir'}
                     >
-                      {playing ? ICONS.pause : ICONS.play}
+                      <IconSwap swapKey={playing ? 'pause' : 'play'}>{playing ? ICONS.pause : ICONS.play}</IconSwap>
                     </button>
                     <button
                       type="button"
@@ -2342,7 +2338,7 @@ export default function ConcertPage() {
                     onClick={() => setSongIdx(songIdx + 1)}
                   >
                     <span className={`${styles.stripLabel} ${styles.stripLabelNext}`}>
-                      A seguir · {pad2(songIdx + 2)}
+                      A seguir: {pad2(songIdx + 2)}
                     </span>
                     <span className={styles.stripTitle}>{nextSong.title}</span>
                   </button>
@@ -2365,9 +2361,7 @@ export default function ConcertPage() {
             {nextSong && (
               <div className={styles.nextLine} aria-hidden="true">
                 <span className={styles.nextLineTag}>A seguir</span>
-                <span>·</span>
                 <span>{pad2(songIdx + 2)}</span>
-                <span>·</span>
                 <span className={styles.nextLineTitle}>{nextSong.title}</span>
               </div>
             )}

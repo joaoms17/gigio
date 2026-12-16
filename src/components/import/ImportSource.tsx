@@ -228,7 +228,7 @@ export default function ImportSource({ importer, initialPanel = null, initialTex
             autoCapitalize="sentences"
             rows={7}
           />
-          <span className={styles.hint}>Números, tons e durações são ignorados · mensagens de WhatsApp servem</span>
+          <span className={styles.hint}>Números, tons e durações são ignorados. Mensagens de WhatsApp servem.</span>
         </div>
       )}
 
@@ -236,8 +236,8 @@ export default function ImportSource({ importer, initialPanel = null, initialTex
         <div className={styles.hints}>
           <p className={styles.hint}>Foto de papel, screenshot de playlist ou mensagem — uma música por linha</p>
           <p className={styles.hint}>
-            Foto: folha direita e com luz · letra manuscrita pode falhar
-            <span className={styles.hideOnPhone}> · também podes arrastar o PDF para aqui</span>
+            Foto: folha direita e com luz; letra manuscrita pode falhar.
+            <span className={styles.hideOnPhone}> Também podes arrastar o PDF para aqui.</span>
           </p>
         </div>
       )}

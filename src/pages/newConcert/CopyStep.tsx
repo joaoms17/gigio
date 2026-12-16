@@ -134,7 +134,7 @@ export default function CopyStep(p: CopyStepProps) {
                       />
                       <span className={styles.cName}>{c.name}</span>
                       <span className={styles.cMeta}>
-                        {[c.bandId !== p.projectId ? (c.bandName ?? 'Pessoal') : null, songsLabel(c.songCount), c.venue].filter(Boolean).join(' · ')}
+                        {[c.bandId !== p.projectId ? (c.bandName ?? 'Pessoal') : null, songsLabel(c.songCount), c.venue].filter(Boolean).join(', ')}
                       </span>
                     </span>
                     <span className={`${styles.radio} ${on ? styles.radioOn : ''}`} aria-hidden="true">

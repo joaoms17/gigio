@@ -21,7 +21,6 @@
   display: flex;
   flex-direction: column;
   gap: 24px;
-  animation: pageIn 0.25s ease both;
 }
 
 /* ── Marca ── */
@@ -174,10 +173,9 @@
    que o trilho — também no escuro, onde --surface parecia afundada */
 .tabActive,
 .tabActive:hover {
-  background: var(--seg-active, var(--surface));
+  /* o fundo é o indicador que desliza (src/lib/motion.tsx) */
   color: var(--text);
   font-weight: 700;
-  box-shadow: 0 0 0 1px var(--border);
 }
 
 /* ── Formulário ── */
@@ -303,12 +301,12 @@
 .error {
   color: var(--danger);
   background: var(--danger-soft);
-  box-shadow: inset 3px 0 0 var(--danger);
+  box-shadow: inset 0 0 0 1px var(--danger);
 }
 .success {
   color: var(--success-fg);
   background: var(--success-soft);
-  box-shadow: inset 3px 0 0 var(--success-fg);
+  box-shadow: inset 0 0 0 1px var(--success-fg);
 }
 .msgIcon { flex-shrink: 0; display: inline-flex; margin-top: 1px; }
 
