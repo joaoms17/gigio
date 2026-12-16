@@ -158,7 +158,7 @@ export default function Layout({ children }: Props) {
           {/* Telemóvel: a versão curta (cabe numa linha — o aviso fica fixo por cima do conteúdo) */}
           <span className={`${styles.offlineText} ${styles.offlineTextLong}`}>
             {savedCount > 0
-              ? `${savedCount} ${savedCount === 1 ? 'concerto guardado funciona' : 'concertos guardados funcionam'} sem rede · edições bloqueadas`
+              ? `${savedCount} ${savedCount === 1 ? 'concerto guardado funciona' : 'concertos guardados funcionam'} sem rede. Edições bloqueadas`
               : 'As alterações não são guardadas sem rede'}
           </span>
           <span className={`${styles.offlineText} ${styles.offlineTextShort}`}>

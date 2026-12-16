@@ -40,10 +40,10 @@
   line-height: var(--lyric-lh);
   overflow-wrap: break-word;
 }
-/* Linha ativa: faixa tintada + barra de acento à esquerda (sem reflow) */
+/* Linha ativa: faixa tintada (sem reflow) */
 .lineActive {
   background: var(--lyric-accent-soft, var(--accent-soft));
-  box-shadow: inset 3px 0 0 var(--lyric-accent, var(--accent));
+  border-radius: 6px;
 }
 
 .break { height: calc(var(--lyric-size) * 0.8); }

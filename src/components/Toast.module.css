@@ -77,11 +77,11 @@
 /* Estados: barra 3px encostada à esquerda (inset, respeita o raio) */
 .toast.error {
   padding-left: 20px;
-  box-shadow: inset 3px 0 0 var(--danger), var(--shadow-lg);
+  box-shadow: inset 0 0 0 1px var(--danger), var(--shadow-lg);
 }
 .toast.success {
   padding-left: 20px;
-  box-shadow: inset 3px 0 0 var(--success-fg), var(--shadow-lg);
+  box-shadow: inset 0 0 0 1px var(--success-fg), var(--shadow-lg);
 }
 
 /* Escuro: LCD em --surface-3 com hairline */

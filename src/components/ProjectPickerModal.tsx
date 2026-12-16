@@ -7,7 +7,6 @@ import styles from './ProjectPickerModal.module.css'
 interface Project { id: string; name: string; owner_id: string; color?: string | null }
 
 /** Contagens sempre com 2 dígitos: 01, 02… */
-const pad2 = (n: number) => String(n).padStart(2, '0')
 
 function Svg({ size = 20, strokeWidth = 2, children }: { size?: number; strokeWidth?: number; children: ReactNode }) {
   return (
@@ -60,11 +59,6 @@ export default function ProjectPickerModal({ title, onPick, onClose, busy }: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loading, projects])
 
-  const kicker = busy
-    ? 'A processar…'
-    : loading
-      ? 'Projetos'
-      : `Projetos · ${pad2(projects.length)}`
 
   return (
     <div className={styles.overlay} onClick={onClose}>
@@ -77,7 +71,6 @@ export default function ProjectPickerModal({ title, onPick, onClose, busy }: {
       >
         <header className={styles.header}>
           <div className={styles.headText}>
-            <div className={styles.kicker}>{kicker}</div>
             <h2 id={titleId} className={styles.title}>{title}</h2>
           </div>
           <button type="button" className={styles.close} onClick={onClose} aria-label="Fechar">

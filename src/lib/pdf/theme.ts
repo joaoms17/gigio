@@ -22,12 +22,12 @@ export interface Palette {
 
 const LIGHT: Palette = {
   paper: null,
-  panel: '#F4F3EF',      // --surface-2
+  panel: '#F4F4F6',      // --surface-2
   ink: '#111111',        // --text
-  ink2: '#4A4944',       // --text2
-  ink3: '#686760',       // --text3
-  hair: '#DAD9D3',       // --border
-  hair2: '#BDBCB4',      // --border2
+  ink2: '#48484D',       // --text2
+  ink3: '#66666C',       // --text3
+  hair: '#D9D9DE',       // --border
+  hair2: '#BCBCC2',      // --border2
   accent: '#FF2E7E',     // --accent
   accentText: '#C4135A', // --accent-text
   onAccent: '#111111',
@@ -36,9 +36,9 @@ const LIGHT: Palette = {
 const DARK: Palette = {
   paper: '#0B0B0C',      // --bg
   panel: '#1D1D20',      // --surface-2
-  ink: '#F2F1EC',
-  ink2: '#B3B2AB',
-  ink3: '#8E8D86',
+  ink: '#F2F2F4',
+  ink2: '#B3B3B8',
+  ink3: '#8E8E94',
   hair: '#2A2A2E',
   hair2: '#3D3D43',
   accent: '#FF4D94',

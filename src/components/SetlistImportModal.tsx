@@ -154,12 +154,12 @@ export default function SetlistImportModal({ setlistId, projectId, currentPositi
       }
       const n = inserts.length
       let msg = effectiveMode === 'replace'
-        ? `Alinhamento substituído · ${n} ${plural(n, 'música', 'músicas')}`
+        ? `Alinhamento substituído: ${n} ${plural(n, 'música', 'músicas')}`
         : `${n} ${plural(n, 'música adicionada', 'músicas adicionadas')} ao concerto`
-      if (skipping) msg += ` · ${alreadyCount} já lá ${plural(alreadyCount, 'estava', 'estavam')}`
-      if (result.created > 0) msg += ` · ${result.created} ${plural(result.created, 'nova', 'novas')} no repertório`
+      if (skipping) msg += `, ${alreadyCount} já lá ${plural(alreadyCount, 'estava', 'estavam')}`
+      if (result.created > 0) msg += `, ${result.created} ${plural(result.created, 'nova', 'novas')} no repertório`
       if (result.failed > 0) {
-        toast(`${msg} · ${result.failed} ${plural(result.failed, 'falhou', 'falharam')}`, { type: 'error' })
+        toast(`${msg}, ${result.failed} ${plural(result.failed, 'falhou', 'falharam')}`, { type: 'error' })
       } else {
         toast(msg, { type: 'success' })
       }
@@ -195,7 +195,7 @@ export default function SetlistImportModal({ setlistId, projectId, currentPositi
   } else if (importer.libraryLoading || existing === null) {
     primaryLabel = 'A carregar o repertório…'
   } else if (effectiveMode === 'replace') {
-    primaryLabel = `Substituir · ${total} ${plural(total, 'música', 'músicas')}`
+    primaryLabel = `Substituir por ${total} ${plural(total, 'música', 'músicas')}`
   } else if (skipping) {
     // As que já lá estão ficam explicadas no "Saltar as N…" por cima — o botão diz só o que entra
     primaryLabel = toAdd > 0 ? `Adicionar ${toAdd} ${plural(toAdd, 'música', 'músicas')}` : 'Já estão todas no concerto'
@@ -203,9 +203,6 @@ export default function SetlistImportModal({ setlistId, projectId, currentPositi
     primaryLabel = `Adicionar ${total} ${plural(total, 'música', 'músicas')}`
   }
 
-  const kicker = inReview
-    ? `Importar · 02 / 02 · Rever${importer.source ? ` · ${SOURCE_LABEL[importer.source.kind]}` : ''}`
-    : 'Importar · 01 / 02 · Fonte'
 
   const modeControls = existing === 'error' ? (
     <div className={styles.modeError} role="alert">
@@ -264,11 +261,12 @@ export default function SetlistImportModal({ setlistId, projectId, currentPositi
       >
         <header className={styles.header}>
           <div className={styles.headText}>
-            <div className={styles.kicker}>{kicker}</div>
             <h2 id={titleId} className={styles.title}>{inReview ? 'Rever lista' : 'Importar lista'}</h2>
-            {!inReview && (
+            {!inReview ? (
               <p className={styles.sub}>PDF, foto ou texto — pela ordem da lista.</p>
-            )}
+            ) : importer.source ? (
+              <p className={styles.sub}>Origem: {SOURCE_LABEL[importer.source.kind]}</p>
+            ) : null}
           </div>
           <button type="button" className={styles.close} onClick={() => void requestClose()} disabled={working} aria-label="Fechar">
             <IconClose />

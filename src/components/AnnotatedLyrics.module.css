@@ -20,5 +20,5 @@
   z-index: -2;
   pointer-events: none;
   background: var(--lyric-accent-soft, var(--accent-soft));
-  box-shadow: inset 3px 0 0 var(--lyric-accent, var(--accent));
+  border-radius: 6px;
 }

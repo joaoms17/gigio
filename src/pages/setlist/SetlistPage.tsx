@@ -159,7 +159,7 @@ function SortableSongRow({ ss, index, last, selected, readOnly, onSelect, onEdit
           {/* Sem rede não se define nada: o atalho sai (o tom/notas que há continua a abrir-se) */}
           {!hasOverrides && !readOnly && (
             <button className={styles.ghostChip} onClick={openOv} aria-label="Definir tom e notas neste concerto">
-              <Ico size={12} sw={2.4}>{P.plus}</Ico>Tom · notas
+              <Ico size={12} sw={2.4}>{P.plus}</Ico>Tom e notas
             </button>
           )}
         </div>
@@ -435,7 +435,7 @@ export default function SetlistPage() {
     const parts = [`${synced} de ${pending.length} ${pending.length === 1 ? 'música sincronizada' : 'músicas sincronizadas'}`]
     if (nomatch) parts.push(`${nomatch} sem resultado que corresponda (sincroniza à mão ou no editor com "Procurar sync online")`)
     if (failed) parts.push(`${failed} com erro (rede ou permissões)`)
-    toast(parts.join(' · '), { type: synced || !failed ? 'success' : 'error' })
+    toast(parts.join(', '), { type: synced || !failed ? 'success' : 'error' })
   }
 
   async function saveForOffline() {
@@ -908,7 +908,7 @@ export default function SetlistPage() {
                   aria-label="Data do concerto"
                 />
               </label>
-              <span className={styles.metaSep} aria-hidden="true">·</span>
+              <span className="sep-gap" aria-hidden="true" />
               <div className={styles.venueWrap}>
                 <label className={styles.metaField}>
                   <span className={styles.metaBox}>
@@ -942,11 +942,11 @@ export default function SetlistPage() {
                   </div>
                 )}
               </div>
-              <span className={`${styles.metaSep} ${styles.metaSepCount}`} aria-hidden="true">·</span>
+              <span className={`sep-gap ${styles.metaSepCount}`} aria-hidden="true" />
               {/* "12 mús" — a mesma abreviatura das linhas de Concertos, Palco e Dashboard */}
               <span className={styles.metaCount}>
                 {songs.length} mús
-                {totalMin > 0 ? ` · ${durationLabel}` : ''}
+                {totalMin > 0 ? `, ${durationLabel}` : ''}
               </span>
             </div>
 
@@ -966,14 +966,14 @@ export default function SetlistPage() {
                   {status === 'readonly' ? (
                     <>
                       <span className={`${styles.offlineStatusLed} ${styles.offlineStatusLedWarn}`} aria-hidden="true" />
-                      <span className={`${styles.offlineStatusMain} ${styles.offlineStatusItem}`}>Sem ligação · só leitura</span>
-                      {shownAt && <span className={styles.offlineStatusItem}>· Cópia guardada {savedAtLabel(shownAt, new Date())}</span>}
+                      <span className={`${styles.offlineStatusMain} ${styles.offlineStatusItem}`}>Sem ligação, só leitura</span>
+                      {shownAt && <span className={styles.offlineStatusItem}>Cópia guardada {savedAtLabel(shownAt, new Date())}</span>}
                     </>
                   ) : status === 'checking' ? null : status === 'saved' && copySavedAt ? (
                     <>
                       <span className={styles.offlineStatusLed} aria-hidden="true" />
                       <span className={`${styles.offlineStatusMain} ${styles.offlineStatusItem}`}>Disponível offline</span>
-                      <span className={styles.offlineStatusItem}>· Guardado {savedAtLabel(copySavedAt, new Date())}</span>
+                      <span className={styles.offlineStatusItem}>Guardado {savedAtLabel(copySavedAt, new Date())}</span>
                     </>
                   ) : status === 'blocked' ? (
                     <>
@@ -1047,7 +1047,7 @@ export default function SetlistPage() {
               <span className={styles.listLabel}>
                 {projectColor && <span className={styles.led} style={{ background: projectColor }} aria-hidden="true" />}
                 <span className={styles.listLabelText}>Alinhamento</span>
-                {songs.length > 0 && <span className={styles.listCount}>· {pad2(songs.length)}</span>}
+                {songs.length > 0 && <span className={styles.listCount}>{songs.length}</span>}
               </span>
               <div className={styles.listHeadActions}>
                 {songs.length > 0 && (
@@ -1122,14 +1122,13 @@ export default function SetlistPage() {
             ) : (
               <>
                 <div className={styles.previewHeader}>
-                  <div className={styles.previewKicker}>
-                    <span className={styles.previewKickerNum}>{pad2(selectedIndex + 1)}</span>
-                    <span>/ {pad2(songs.length)}</span>
-                    {selectedDur && <><span aria-hidden="true">·</span><span>{selectedDur}</span></>}
-                    {selectedRow.song?.has_sync && <span className={styles.syncChip}>Sync</span>}
-                  </div>
                   <h2 className={styles.previewSongTitle}>{selectedRow.song?.title}</h2>
                   {selectedRow.song?.artist && <div className={styles.previewArtist}>{selectedRow.song.artist}</div>}
+                  <div className="sub-line">
+                    <span>{selectedIndex + 1} de {songs.length}</span>
+                    {selectedDur && <span>{selectedDur}</span>}
+                    {selectedRow.song?.has_sync && <span className={styles.syncChip}>Sync</span>}
+                  </div>
                   {overrideItems.length > 0 && (
                     <div className={styles.ovSummary} aria-label="Alterações neste concerto">
                       <span className={styles.ovSummaryLabel}>Neste concerto</span>
@@ -1198,12 +1197,8 @@ export default function SetlistPage() {
           >
             <div className={styles.modalHeader}>
               <div className={styles.modalHeadText}>
-                <div className={styles.kicker}>
-                  <span className={styles.kickerLed} aria-hidden="true" />
-                  Só neste concerto
-                </div>
                 <h2 id="ov-title" className={styles.modalTitle}>{overrideRow.song?.title}</h2>
-                <p className={styles.modalSub}>Não altera a música original.</p>
+                <p className={styles.modalSub}>Só neste concerto. Não altera a música original.</p>
               </div>
               <button className={styles.closeBtn} onClick={() => setOverrideRow(null)} aria-label="Fechar">
                 <Ico size={20}>{P.close}</Ico>
@@ -1320,8 +1315,7 @@ export default function SetlistPage() {
           >
             <div className={styles.modalHeader}>
               <div className={styles.modalHeadText}>
-                <div className={styles.kicker}>Adicionar ao alinhamento</div>
-                <h2 id="lib-title" className={styles.modalTitle}>Biblioteca</h2>
+                <h2 id="lib-title" className={styles.modalTitle}>Adicionar ao alinhamento</h2>
               </div>
               <button className={styles.closeBtn} onClick={closeLibrary} aria-label="Fechar">
                 <Ico size={20}>{P.close}</Ico>

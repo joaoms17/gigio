@@ -116,7 +116,7 @@ function Shell({ children, busy }: { children: ReactNode; busy?: boolean }) {
           <div className={styles.brandTitle}>
             <Wordmark className={styles.wordmark} />
           </div>
-          <p className={styles.brandLine}>Setlists · Letras · Palco</p>
+          <p className={styles.brandLine}>Setlists, letras e palco</p>
         </header>
         {/* Só ≥768: enche a coluna da marca como no login */}
         <ol className={styles.benefits} aria-label="O que o gigio faz">
@@ -422,9 +422,9 @@ export default function InvitePage() {
         </div>
         <p className={styles.metaLine}>
           {typeLabel}
-          <span className={styles.sep} aria-hidden="true">·</span>
+          <span className="sep-gap" aria-hidden="true" />
           {roleLabel}
-          <span className={styles.sep} aria-hidden="true">·</span>
+          <span className="sep-gap" aria-hidden="true" />
           Expira a {expiry}
         </p>
         <p className={styles.inviteMsg}>

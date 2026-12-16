@@ -191,7 +191,7 @@ export default function AuthPage() {
           <h1 className={styles.brandTitle}>
             <Wordmark className={styles.wordmark} />
           </h1>
-          <p className={styles.brandLine}>Setlists · Letras · Palco</p>
+          <p className={styles.brandLine}>Setlists, letras e palco</p>
         </header>
 
         {/* Setlist de benefícios (só ≥768) — irmã do cabeçalho para a grelha

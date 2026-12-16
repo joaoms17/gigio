@@ -14,7 +14,7 @@
    prevalece o dele. O Layout é importado sempre (também em /auth).
 ────────────────────────────────────────── */
 :global(:where(:root)) {
-  --seg-active: var(--surface);      /* claro: #FFFFFF sobre #E4E3DD */
+  --seg-active: var(--surface);      /* claro: #FFFFFF sobre #E3E3E7 */
 }
 :global(:where([data-theme="dark"])) {
   --seg-active: #3A3A40;             /* escuro: acima de --surface-3 #27272B */
@@ -136,23 +136,11 @@
   transition: background 0.12s, color 0.12s;
   -webkit-tap-highlight-color: transparent;
 }
-/* Barra de sinal 3px encostada à esquerda (só visível no ativo) */
-.railItem::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 10px;
-  bottom: 10px;
-  width: 3px;
-  background: var(--accent);
-  opacity: 0;
-  transition: opacity 0.12s;
-}
 .railItem:active { background: var(--surface-3); }
 .railItem:focus-visible { outline-offset: -3px; }
 
 .railActive { color: var(--text); }
-.railActive::before { opacity: 1; }
+.railActive .railIcon { color: var(--accent-text); }
 
 .railIcon {
   display: flex;

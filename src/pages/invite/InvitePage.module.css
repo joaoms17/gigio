@@ -159,7 +159,6 @@
   border-radius: 2px;
   background: var(--accent);
   flex-shrink: 0;
-  animation: livePulse 1.6s ease-in-out infinite;
 }
 
 /* ── Ícones de estado (quadrados secos) ── */
@@ -425,7 +424,7 @@
   padding: 10px 12px;
   border-radius: var(--radius-sm);
   background: var(--surface-2);
-  box-shadow: inset 3px 0 0 var(--border2);
+  box-shadow: inset 0 0 0 1px var(--border2);
   color: var(--text2);
   font-size: 14px;
   line-height: 1.45;
@@ -436,7 +435,7 @@
   padding: 10px 12px;
   border-radius: var(--radius-sm);
   background: var(--danger-soft);
-  box-shadow: inset 3px 0 0 var(--danger);
+  box-shadow: inset 0 0 0 1px var(--danger);
   color: var(--danger);
   font-size: 14px;
   font-weight: 600;

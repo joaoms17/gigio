@@ -365,7 +365,7 @@ export default function LibraryPage() {
               <span>
                 {allFilteredSelected
                   ? 'Limpar seleção'
-                  : hasFilters ? `Selecionar as ${filtered.length} filtradas` : `Selecionar tudo · ${filtered.length}`}
+                  : hasFilters ? `Selecionar as ${filtered.length} filtradas` : `Selecionar tudo (${filtered.length})`}
               </span>
             </button>
           </div>
@@ -373,7 +373,7 @@ export default function LibraryPage() {
           /* No telemóvel desce para o fim da lista (exportar é raro; a lista vem primeiro) */
           <div className={`${styles.filterActions} ${styles.exportActions}`} role="group" aria-label="Exportar PDF">
             <span className={styles.exportLabel} aria-hidden="true">
-              Exportar <span className={styles.exportSep}>·</span> {filtered.length} {plural(filtered.length)}
+              Exportar {filtered.length} {plural(filtered.length)}
             </span>
             <button type="button" className={styles.secondaryBtn} onClick={() => exportPdf(false)}>
               <IconDownload />

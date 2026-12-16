@@ -341,7 +341,7 @@ export default function ProjectsPage() {
 
         <header className={styles.top}>
           <h1 className={styles.pageTitle}>Projetos</h1>
-          <p className={styles.kicker}>Bandas · tributos · colaborações</p>
+          <p className={styles.kicker}>Bandas, tributos e colaborações</p>
         </header>
 
         {/* Sem rede: o caminho mais curto para o palco — os concertos guardados neste aparelho */}
@@ -403,7 +403,7 @@ export default function ProjectsPage() {
             <span className={styles.rule} aria-hidden="true" />
             {!loading && projects.length > 0 && (
               <span className={styles.headCount} aria-label={`${projects.length} projetos`}>
-                {String(projects.length).padStart(2, '0')}
+                {projects.length}
               </span>
             )}
           </div>
@@ -460,7 +460,7 @@ export default function ProjectsPage() {
                         <span className={styles.metaItem}>
                           {p.memberCount} membro{p.memberCount !== 1 ? 's' : ''}
                         </span>
-                        <span className={styles.sep} aria-hidden="true"> · </span>
+                        <span className="sep-gap" aria-hidden="true" />
                         <span className={styles.metaItem}>
                           {p.setlistCount} concerto{p.setlistCount !== 1 ? 's' : ''}
                         </span>
@@ -482,7 +482,7 @@ export default function ProjectsPage() {
       {/* Version bar — só em desenvolvimento */}
       {import.meta.env.DEV && (
         <div className={styles.versionBar}>
-          <span className={styles.versionHash}>DEV · v {__COMMIT_HASH__}</span>
+          <span className={styles.versionHash}>DEV v{__COMMIT_HASH__}</span>
           <button className={styles.refreshBtn} onClick={hardRefresh}>
             <IconRefresh /> Hard refresh
           </button>

@@ -738,7 +738,7 @@ export default function SongPage() {
             <div className={styles.metaLine}>
               {metaItems.map((m, i) => (
                 <span key={m.k} className={styles.metaItem}>
-                  {i > 0 && <span className={styles.metaSep} aria-hidden="true">·</span>}
+                  {i > 0 && <span className="sep-gap" aria-hidden="true" />}
                   {m.node}
                 </span>
               ))}
@@ -984,7 +984,7 @@ export default function SongPage() {
               <div className={styles.sheet}>
                 <div className={styles.sheetHead}>
                   <span className={styles.label}>
-                    Letra<span className={styles.metaSep} aria-hidden="true">·</span>
+                    Letra<span className="sep-gap" aria-hidden="true" />
                     {lyricLineCount} {lyricLineCount === 1 ? 'linha' : 'linhas'}
                   </span>
                   {song.original_lyrics && song.is_user_edited && (
@@ -1123,7 +1123,7 @@ export default function SongPage() {
                 <section className={styles.section}>
                   <div className={styles.sectionHead}>
                     <label className={styles.label} htmlFor="song-tag-input">
-                      Tags{tags.length > 0 && <><span className={styles.metaSep} aria-hidden="true">·</span>{tags.length}</>}
+                      Tags{tags.length > 0 && <><span className="sep-gap" aria-hidden="true" />{tags.length}</>}
                     </label>
                   </div>
                   <div className={styles.tagField}>
@@ -1187,7 +1187,7 @@ export default function SongPage() {
                   <section className={styles.section}>
                     <div className={styles.sectionHead}>
                       <span className={styles.label}>
-                        Histórico de concertos<span className={styles.metaSep} aria-hidden="true">·</span>{concertHistory.length}
+                        Histórico de concertos<span className="sep-gap" aria-hidden="true" />{concertHistory.length}
                       </span>
                     </div>
                     <ul className={styles.historyList}>
@@ -1212,7 +1212,7 @@ export default function SongPage() {
                 {song.source_provider && (
                   <div className={styles.sourceMeta}>
                     Letra importada de <span className={styles.sourceName}>{song.source_provider}</span>
-                    {song.confidence_score ? <><span className={styles.metaSep} aria-hidden="true">·</span>Confiança {Math.round(song.confidence_score * 100)}%</> : null}
+                    {song.confidence_score ? <><span className="sep-gap" aria-hidden="true" />Confiança {Math.round(song.confidence_score * 100)}%</> : null}
                   </div>
                 )}
               </div>

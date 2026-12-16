@@ -10,7 +10,7 @@ import type { SetlistImporter } from './useSetlistImport'
 import type { ImportRow, LibrarySong } from '../../lib/setlistImport/types'
 import { rankLibrary, resultSourceLabel, CONFIDENT_SCORE, type RankedResult } from '../../lib/setlistImport/match'
 import { isUncertain, rowStatus } from '../../lib/setlistImport/rows'
-import { normalizeTitle, pad2 } from '../../lib/setlistImport/text'
+import { normalizeTitle } from '../../lib/setlistImport/text'
 import {
   IconCheck, IconClose, IconDown, IconEmpty, IconMerge, IconRetry, IconSearch, IconSwap, IconTrash, IconUp,
 } from './icons'
@@ -122,10 +122,10 @@ export default function MatchPicker({ importer, row, index, total, remaining = 0
       >
         <header className={styles.pickerHead}>
           <div className={styles.pickerHeadText}>
-            <div className={styles.kicker}>
-              {pad2(index + 1)} / {pad2(total)} · {remaining > 0 ? `A confirmar · faltam ${pad2(remaining)}` : 'Trocar correspondência'}
-            </div>
             <h2 id={titleId} className={styles.pickerTitle}>{row.title}</h2>
+            <p className="sub-line">
+              {index + 1} de {total}{remaining > 0 ? `, faltam confirmar ${remaining}` : ', trocar correspondência'}
+            </p>
             {showRead && <p className={styles.pickerRead}>Lido: <span>«{read}»</span></p>}
           </div>
           <button type="button" className={styles.iconBtn} onClick={() => onClose(false)} aria-label="Fechar">
@@ -161,7 +161,7 @@ export default function MatchPicker({ importer, row, index, total, remaining = 0
                   />
                 </label>
                 <label className={styles.field}>
-                  <span className={styles.fieldLabel}>Artista · opcional</span>
+                  <span className={styles.fieldLabel}>Artista (opcional)</span>
                   <input
                     className={styles.input}
                     value={artist}
@@ -187,7 +187,7 @@ export default function MatchPicker({ importer, row, index, total, remaining = 0
           <section className={styles.section}>
             <div className={styles.sectionHead}>
               <span className={styles.sectionLabel}>
-                No repertório{libraryOptions.length > 0 ? ` · ${pad2(libraryOptions.length)}` : ''}
+                No repertório{libraryOptions.length > 0 ? ` (${libraryOptions.length})` : ''}
               </span>
             </div>
             {importer.libraryLoading ? (
@@ -223,7 +223,7 @@ export default function MatchPicker({ importer, row, index, total, remaining = 0
           {!hasLyrics && <section className={styles.section}>
             <div className={styles.sectionHead}>
               <span className={styles.sectionLabel}>
-                Online · LRCLIB / Genius{online.state === 'done' && onlineOptions.length > 0 ? ` · ${pad2(onlineOptions.length)}` : ''}
+                Online: LRCLIB / Genius{online.state === 'done' && onlineOptions.length > 0 ? ` (${onlineOptions.length})` : ''}
               </span>
             </div>
             {searching ? (
@@ -293,7 +293,7 @@ export default function MatchPicker({ importer, row, index, total, remaining = 0
           {hasLyrics && (
             <section className={styles.section}>
               <div className={styles.sectionHead}>
-                <span className={styles.sectionLabel}>Letra lida{row.pages?.length ? ` · pág. ${row.pages.join(', ')}` : ''}</span>
+                <span className={styles.sectionLabel}>Letra lida{row.pages?.length ? `, pág. ${row.pages.join(', ')}` : ''}</span>
               </div>
               <pre className={styles.lyricsBox}>{row.lyrics}</pre>
               {index > 0 && (

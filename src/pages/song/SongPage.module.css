@@ -197,7 +197,7 @@
   flex-shrink: 0;
 }
 .saveTagBusy { color: var(--text3); }
-.saveTagBusy .saveLed { background: var(--warn-fg); animation: livePulse 1.2s infinite; }
+.saveTagBusy .saveLed { background: var(--warn-fg); }
 .saveTagOk .saveLed { background: var(--success-fg); }
 
 /* ──────────────────────────────────────────

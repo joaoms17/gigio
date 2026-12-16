@@ -182,9 +182,9 @@ export function rowStatus(row: ImportRow, libraryLoading = false): RowStatus {
 /** Rótulos (pt-PT) dos estados, como aparecem nos chips da revisão. */
 export const ROW_STATUS_LABEL: Record<RowStatus, string> = {
   library: 'Biblioteca',
-  online: 'Nova · letra',
+  online: 'Nova, com letra',
   searching: 'A procurar…',
-  empty: 'Nova · sem letra',
+  empty: 'Nova, sem letra',
   offline: 'Sem ligação',
 }
 

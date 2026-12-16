@@ -1023,7 +1023,7 @@ export default function ProjectDashboardPage() {
     const count = s.setlist_songs?.[0]?.count ?? 0
     const when = concertWhen(s.date, now)
     const hasChips = !!when.label
-    const meta = [s.venue, `${count} mús`].filter(Boolean).join(' · ')
+    const meta = [s.venue, `${count} mús`].filter(Boolean).join(', ')
     const open = () => navigate(`/setlist/${s.id}`)
     const isPast = when.kind === 'past'
     const isToday = when.kind === 'today'
@@ -1462,7 +1462,7 @@ export default function ProjectDashboardPage() {
                         >
                           <IconChevronRight />
                           <span className={styles.pastLabel}>
-                            Passados<span className={styles.pastCount}> · {pad2(pastGigs.length)}</span>
+                            Passados<span className={styles.pastCount}> ({pastGigs.length})</span>
                           </span>
                           <span className={styles.pastHint} aria-hidden="true">{pastOpen ? 'Esconder' : 'Mostrar'}</span>
                         </button>

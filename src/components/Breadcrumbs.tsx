@@ -25,11 +25,14 @@ function alignRoot(items: Crumb[], ctx: LayoutOutletContext | null | undefined):
 
 export default function Breadcrumbs({ items }: { items: Crumb[] }) {
   const navigate = useNavigate()
-  const crumbs = alignRoot(items, useOutletContext<LayoutOutletContext | null | undefined>())
+  const aligned = alignRoot(items, useOutletContext<LayoutOutletContext | null | undefined>())
+  // O título da página já diz onde se está: o caminho mostra só de onde se vem
+  // (nada de mini-título por cima do título a repeti-lo)
+  const crumbs = aligned.length > 1 ? aligned.slice(0, -1) : aligned
   return (
     <nav className={styles.crumbs} aria-label="Localização">
       {crumbs.map((c, i) => {
-        const last = i === crumbs.length - 1
+        const last = i === crumbs.length - 1 && aligned.length === 1
         return (
           <span key={i} className={`${styles.crumbWrap} ${last ? styles.crumbWrapLast : ''}`}>
             {c.to && !last ? (
@@ -45,7 +48,7 @@ export default function Breadcrumbs({ items }: { items: Crumb[] }) {
                 {c.label}
               </span>
             )}
-            {!last && <span className={styles.sep} aria-hidden="true">/</span>}
+            {i < crumbs.length - 1 && <span className={styles.sep} aria-hidden="true">/</span>}
           </span>
         )
       })}

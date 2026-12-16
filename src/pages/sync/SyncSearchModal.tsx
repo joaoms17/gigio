@@ -83,8 +83,8 @@ export default function SyncSearchModal({ title, artist, onPick, onClose }: {
         onClick={e => e.stopPropagation()}>
         <header className={styles.header}>
           <div className={styles.headText}>
-            <div className={styles.kicker}>LRCLIB · só resultados com sync</div>
             <h2 id={titleId} className={styles.title}>Procurar sync online</h2>
+            <p className="sub-line">Só resultados com sync, do LRCLIB.</p>
           </div>
           <button type="button" className={styles.close} onClick={onClose} aria-label="Fechar">✕</button>
         </header>

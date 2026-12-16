@@ -717,12 +717,11 @@
 @media (hover: hover) { .songRow:hover { background: var(--surface-2); } }
 .songRow:active { background: var(--surface-2); }
 
-/* Selecionada (só com o painel visível): inset + barra de sinal 3px */
+/* Selecionada (só com o painel visível): fundo tintado do acento */
 @media (min-width: 1024px) {
   .songRowSelected,
   .songRowSelected:hover {
-    background: var(--surface-2);
-    box-shadow: inset 3px 0 0 var(--accent);
+    background: var(--accent-soft);
   }
   .songRowSelected .songNum { color: var(--accent-text); }
 }

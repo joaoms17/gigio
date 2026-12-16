@@ -640,7 +640,6 @@
   height: 6px;
   border-radius: 1px;
   background: currentColor;
-  animation: livePulse 1.6s infinite;
 }
 
 /* ▶ fantasma 44px → modo concerto (a linha inteira abre o alinhamento) */

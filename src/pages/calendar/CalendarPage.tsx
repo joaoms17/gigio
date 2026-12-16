@@ -282,7 +282,7 @@ export default function CalendarPage() {
     const hasChips = !!when.label || personal
     const songCount = ev.setlist_songs?.[0]?.count
     /* Campos curtos antes do local: a elipse corta o local, nunca a contagem */
-    const rest = [songCount != null ? `${songCount} mús` : null, ev.venue].filter(Boolean).join(' · ')
+    const rest = [songCount != null ? `${songCount} mús` : null, ev.venue].filter(Boolean).join(', ')
     const open = () => navigate(`/setlist/${ev.id}`)
     return (
       <div
@@ -313,7 +313,7 @@ export default function CalendarPage() {
           <div className={styles.name}>{ev.name}</div>
           {/* No telemóvel e na coluna lateral o LED já identifica o projeto; pessoal → chip PESSOAL */}
           <div className={styles.meta}>
-            {ev.band && <span className={styles.metaBand}>{ev.band.name}{rest ? ' · ' : ''}</span>}
+            {ev.band && <span className={styles.metaBand}>{ev.band.name}{rest ? ', ' : ''}</span>}
             {rest}
           </div>
         </div>
@@ -356,7 +356,7 @@ export default function CalendarPage() {
             <span className={styles.monthName}>{MONTHS[month]}</span>
             <span className={styles.monthMeta}>
               {year}
-              <span className={styles.sep} aria-hidden="true"> · </span>
+              <span className="sep-gap" aria-hidden="true" />
               {loading ? 'A carregar…' : concertCount(monthEvents.length)}
             </span>
           </h1>
@@ -381,7 +381,7 @@ export default function CalendarPage() {
           <p className={styles.offlineNote} role="status" data-offline-calendar="">
             <span className={styles.offlineNoteLed} aria-hidden="true" />
             <span className={styles.offlineNoteMain}>Sem ligação</span>
-            <span>· Só os guardados neste aparelho</span>
+            <span>Só os guardados neste aparelho</span>
           </p>
         )}
       </header>
@@ -469,14 +469,14 @@ export default function CalendarPage() {
           {selected && selectedDate ? (
             <section className={styles.dayPanel} aria-label={`Concertos a ${selectedDate.toLocaleDateString('pt-PT', { day: 'numeric', month: 'long' })}`}>
               <div className={styles.dayHead}>
-                <span className={styles.dayKicker}>
-                  {selectedIsToday && <span className={styles.kickerToday}>Hoje · </span>}
-                  {selectedDate.toLocaleDateString('pt-PT', { weekday: 'long' })}
-                  {selectedDate.getFullYear() !== now.getFullYear() && ` · ${selectedDate.getFullYear()}`}
-                </span>
                 <h3 className={styles.dayTitle}>
                   {selectedDate.toLocaleDateString('pt-PT', { day: 'numeric', month: 'long' })}
                 </h3>
+                <span className="sub-line">
+                  {selectedIsToday && <span className={styles.kickerToday}>Hoje,</span>}
+                  {selectedDate.toLocaleDateString('pt-PT', { weekday: 'long' })}
+                  {selectedDate.getFullYear() !== now.getFullYear() && ` ${selectedDate.getFullYear()}`}
+                </span>
               </div>
 
               {selectedEvents.length === 0 ? (

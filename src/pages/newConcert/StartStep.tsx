@@ -8,7 +8,7 @@
 import { ImportSource, type SetlistImporter } from '../../components/import'
 import type { ConcertOption } from './data'
 import { dayOfMonth, monthLabel, pad2, songsLabel } from './data'
-import { IconAlert, IconBlank, IconChevronRight, IconCopy, IconImport, IconLibrary } from './icons'
+import { IconAlert, IconBlank, IconChevronRight } from './icons'
 import styles from './NewConcertPage.module.css'
 
 const PREVIEW_CONCERTS = 3
@@ -63,8 +63,8 @@ export default function StartStep(p: StartStepProps) {
         <div className={styles.banner} role="status">
           <span className={styles.pendingLed} aria-hidden="true" />
           <span className={styles.bannerText}>
-            Tens uma lista por acabar · <b>{pad2(p.draftOffer.count)}</b> música{p.draftOffer.count === 1 ? '' : 's'}
-            <span className={styles.pendingName}> · {p.draftOffer.label} · {p.draftOffer.ago}</span>
+            Tens uma lista por acabar com <b>{p.draftOffer.count}</b> música{p.draftOffer.count === 1 ? '' : 's'}
+            <span className={styles.pendingName}> ({p.draftOffer.label}, {p.draftOffer.ago})</span>
           </span>
           <span className={styles.pendingActions}>
             <button type="button" className={styles.ghostBtn} onClick={p.onDiscardDraft}>Descartar</button>
@@ -80,7 +80,7 @@ export default function StartStep(p: StartStepProps) {
           <IconAlert size={18} />
           <span className={styles.bannerText}>
             Já existe <b>«{p.dayConcert.name}»</b> neste dia
-            <span className={styles.pendingName}> · {songsLabel(p.dayConcert.songCount)}</span>
+            <span className={styles.pendingName}>, {songsLabel(p.dayConcert.songCount)}</span>
           </span>
           <span className={styles.pendingActions}>
             <button type="button" className={styles.ghostBtn} onClick={p.onOpenDay}>Abrir</button>
@@ -96,12 +96,7 @@ export default function StartStep(p: StartStepProps) {
       {/* ── 01 IMPORTAR LISTA — o caminho mais comum ── */}
       <section className={`${styles.card} ${styles.cardImport}`} aria-labelledby="nc-import-title">
         <header className={styles.cardHead}>
-          <span className={styles.cardIcon}><IconImport /></span>
           <div className={styles.cardHeadText}>
-            <span className={styles.cardKicker}>
-              <span className={styles.cardNum}>01</span>
-              <span className={styles.tag}>Mais rápido</span>
-            </span>
             <h2 id="nc-import-title" className={`${styles.cardTitle} ${styles.cardTitleLg}`}>Importar lista</h2>
             <p className={styles.cardSub}>A lista que a banda já tem — as músicas entram pela mesma ordem.</p>
           </div>
@@ -111,8 +106,8 @@ export default function StartStep(p: StartStepProps) {
           <div className={styles.pending} role="status">
             <span className={styles.pendingLed} aria-hidden="true" />
             <span className={styles.pendingText}>
-              <b>{pad2(p.pendingImport.count)}</b> música{p.pendingImport.count === 1 ? '' : 's'} importada{p.pendingImport.count === 1 ? '' : 's'}
-              {p.pendingImport.name && <span className={styles.pendingName}> · {p.pendingImport.name}</span>}
+              <b>{p.pendingImport.count}</b> música{p.pendingImport.count === 1 ? '' : 's'} importada{p.pendingImport.count === 1 ? '' : 's'}
+              {p.pendingImport.name && <span className={styles.pendingName}>: {p.pendingImport.name}</span>}
             </span>
             <span className={styles.pendingActions}>
               <button type="button" className={styles.ghostBtn} onClick={p.onDiscardImport}>Descartar</button>
@@ -130,9 +125,7 @@ export default function StartStep(p: StartStepProps) {
         {/* ── 02 COPIAR CONCERTO ── */}
         <section className={styles.card} aria-labelledby="nc-copy-title">
           <header className={styles.cardHead}>
-            <span className={styles.cardIcon}><IconCopy /></span>
             <div className={styles.cardHeadText}>
-              <span className={styles.cardKicker}><span className={styles.cardNum}>02</span></span>
               <h2 id="nc-copy-title" className={styles.cardTitle}>Copiar concerto</h2>
               <p className={styles.cardSub}>De um concerto anterior — a mesma ordem, tons e notas.</p>
             </div>
@@ -188,9 +181,9 @@ export default function StartStep(p: StartStepProps) {
                           <span className={styles.miniMeta}>
                             {opening ? 'A abrir…' : (
                               <>
-                                {c.bandId !== p.projectId && <>{c.bandName ?? 'Pessoal'} · </>}
+                                {c.bandId !== p.projectId && <>{c.bandName ?? 'Pessoal'}, </>}
                                 {songsLabel(c.songCount)}
-                                {c.venue && <> · {c.venue}</>}
+                                {c.venue && <>, {c.venue}</>}
                               </>
                             )}
                           </span>
@@ -213,9 +206,7 @@ export default function StartStep(p: StartStepProps) {
         {/* ── 03 DO REPERTÓRIO ── */}
         <section className={styles.card} aria-labelledby="nc-lib-title">
           <header className={styles.cardHead}>
-            <span className={styles.cardIcon}><IconLibrary /></span>
             <div className={styles.cardHeadText}>
-              <span className={styles.cardKicker}><span className={styles.cardNum}>03</span></span>
               <h2 id="nc-lib-title" className={styles.cardTitle}>Do repertório</h2>
               <p className={styles.cardSub}>
                 {isPersonal ? 'Escolhe músicas do teu repertório' : 'Escolhe músicas da banda'}, pela ordem do concerto.

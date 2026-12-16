@@ -13,20 +13,20 @@
   --ring: rgba(255, 46, 126, 0.35);
 
   /* ── Superfícies ── */
-  --bg: #ECEBE6;                /* alumínio: fundo da app */
+  --bg: #ECECEF;                /* cinzento neutro: fundo da app */
   --surface: #FFFFFF;           /* painéis / cartões / inputs */
-  --surface-2: #F4F3EF;         /* hover, inset, linha selecionada */
-  --surface-3: #E4E3DD;         /* pressed, trilhos, skeleton */
+  --surface-2: #F4F4F6;         /* hover, inset, linha selecionada */
+  --surface-3: #E3E3E7;         /* pressed, trilhos, skeleton */
   --seg-active: #FFFFFF;        /* opção ativa de segmented/tabs — sempre mais clara que o trilho */
 
   /* ── Linhas ── */
-  --border: #DAD9D3;            /* hairline */
-  --border2: #BDBCB4;           /* hairline forte / contorno de inputs */
+  --border: #D9D9DE;            /* hairline */
+  --border2: #BCBCC2;           /* hairline forte / contorno de inputs */
 
   /* ── Tinta ── */
   --text: #111111;
-  --text2: #4A4944;
-  --text3: #686760;             /* ≥4.5:1 sobre --bg e --surface */
+  --text2: #48484D;
+  --text3: #66666C;             /* ≥4.5:1 sobre --bg e --surface */
 
   /* ── Semântica ── */
   --danger: #C42B1C;
@@ -107,9 +107,9 @@
   --border: #2A2A2E;
   --border2: #3D3D43;
 
-  --text: #F2F1EC;
-  --text2: #B3B2AB;
-  --text3: #8E8D86;             /* ≥4.5:1 sobre --bg e --surface */
+  --text: #F2F2F4;
+  --text2: #B3B3B8;
+  --text3: #8E8E94;             /* ≥4.5:1 sobre --bg e --surface */
 
   --danger: #FF5A4E;
   --danger-soft: rgba(255, 90, 78, 0.12);
@@ -177,12 +177,6 @@ body { font-variant-numeric: tabular-nums; }
   to   { opacity: 1; }
 }
 
-/* "Ao vivo" — pulso do LED */
-@keyframes livePulse {
-  0%, 100% { opacity: 1; }
-  50%      { opacity: 0.35; }
-}
-
 /* Subtle press feedback on all buttons */
 button:active:not(:disabled) { transform: scale(0.98); }
 
@@ -200,4 +194,19 @@ button:active:not(:disabled) { transform: scale(0.98); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+/* Espaço entre itens de uma linha de metadados (no lugar dos pontinhos "·") */
+.sep-gap { display: inline-block; width: 0.75em; }
+
+/* Linha de apoio por BAIXO de um título (substitui os mini-títulos por cima) */
+.sub-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin-top: 6px;
+  font-size: 14px;
+  line-height: 1.35;
+  color: var(--text3);
 }

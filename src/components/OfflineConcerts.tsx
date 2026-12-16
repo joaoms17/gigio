@@ -53,7 +53,7 @@ export default function OfflineConcerts({ userId, projectId, limit = 6 }: {
         <span className={styles.led} aria-hidden="true" />
         <h2 id="offline-concerts-label" className={styles.label}>Disponíveis offline</h2>
         <span className={styles.rule} aria-hidden="true" />
-        <span className={styles.count}>{String(items.length).padStart(2, '0')}</span>
+        <span className={styles.count}>{items.length}</span>
       </div>
       {items.length === 0 ? (
         <p className={styles.empty}>
@@ -64,7 +64,7 @@ export default function OfflineConcerts({ userId, projectId, limit = 6 }: {
           {items.map(e => {
             const when = concertWhen(e.date, now)
             const open = () => navigate(`/setlist/${e.setlistId}`)
-            const meta = [`${e.songCount} mús`, e.venue].filter(Boolean).join(' · ')
+            const meta = [`${e.songCount} mús`, e.venue].filter(Boolean).join(', ')
             return (
               <div
                 key={e.setlistId}
@@ -90,7 +90,7 @@ export default function OfflineConcerts({ userId, projectId, limit = 6 }: {
                     aria-hidden="true"
                   />
                   <span className={styles.name}>{e.name}</span>
-                  <span className={styles.meta}>{e.bandName ? `${e.bandName} · ${meta}` : meta}</span>
+                  <span className={styles.meta}>{e.bandName ? `${e.bandName}, ${meta}` : meta}</span>
                 </div>
                 {when.label && <span className={styles.chip} data-when={when.kind}>{when.label}</span>}
                 <button

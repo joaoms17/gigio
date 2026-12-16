@@ -2,7 +2,7 @@ import type { ConcertTheme } from '../types'
 
 // Defaults v2 do palco (o concert_theme guardado do utilizador continua a mandar)
 export const DEFAULT_CONCERT_THEME: ConcertTheme = {
-  bg: '#0B0B0C', active_color: '#F2F1EC', accent_color: '#FF4D94', font_size: 32, line_height: 1.6,
+  bg: '#0B0B0C', active_color: '#F2F2F4', accent_color: '#FF4D94', font_size: 32, line_height: 1.6,
   // A letra aparece como foi escrita (o editor e o PDF também alinham à esquerda)
   align: 'left',
 }

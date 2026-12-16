@@ -215,8 +215,8 @@ export default function ExportPdfSheet({ kind, data, onClose }: ExportPdfSheetPr
   const songsCount = pdfData?.songs.length ?? 0
   const kindLabel = isRep ? 'Repertório' : (pdfData?.meta.context ?? 'concert') === 'concert' ? 'Alinhamento' : 'Lista de músicas'
   const kicker = phase === 'ready' && result
-    ? `PDF pronto · ${pad2(result.pages)} página${result.pages !== 1 ? 's' : ''}`
-    : `Exportar PDF${pdfData ? ` · ${pad2(songsCount)} música${songsCount !== 1 ? 's' : ''}` : ''}`
+    ? `PDF pronto, ${result.pages} página${result.pages !== 1 ? 's' : ''}`
+    : `Exportar PDF${pdfData ? ` de ${songsCount} música${songsCount !== 1 ? 's' : ''}` : ''}`
 
   return (
     <div className={styles.overlay} onClick={() => phase !== 'generating' && onClose()}>
@@ -231,14 +231,11 @@ export default function ExportPdfSheet({ kind, data, onClose }: ExportPdfSheetPr
       >
         <header className={styles.header}>
           <div className={styles.headText}>
-            <div className={`${styles.kicker} ${phase === 'ready' ? styles.kickerReady : ''}`}>
-              <span className={styles.kickerLed} aria-hidden="true" />
-              <span>{kicker}</span>
-            </div>
             <h2 id={titleId} className={styles.title}>
               {kindLabel}
               {pdfData?.meta.title && <span className={styles.titleSub}>{pdfData.meta.title}</span>}
             </h2>
+            <p className={`sub-line ${phase === 'ready' ? styles.kickerReady : ''}`}>{kicker}</p>
           </div>
           <button type="button" className={styles.close} onClick={onClose} aria-label="Fechar">
             <IconClose />
@@ -249,7 +246,7 @@ export default function ExportPdfSheet({ kind, data, onClose }: ExportPdfSheetPr
           {(phase === 'loading' || phase === 'generating') && (
             <div className={styles.progress} role="status">
               <div className={styles.progressLabel}>
-                {phase === 'loading' ? 'A preparar as músicas…' : `A gerar o PDF${songsCount ? ` · ${pad2(songsCount)} músicas` : ''}…`}
+                {phase === 'loading' ? 'A preparar as músicas…' : `A gerar o PDF${songsCount ? ` de ${songsCount} músicas` : ''}…`}
               </div>
               <div className={styles.track}><span className={styles.bar} /></div>
               <p className={styles.hint}>
@@ -265,7 +262,7 @@ export default function ExportPdfSheet({ kind, data, onClose }: ExportPdfSheetPr
               <fieldset className={styles.group}>
                 <legend className={styles.label}>Tema</legend>
                 <div className={styles.themeGrid} role="radiogroup" aria-label="Tema">
-                  {([['light', 'Claro', 'Para imprimir'], ['dark', 'Escuro', 'Palco · tablet']] as const).map(([value, label, hint]) => (
+                  {([['light', 'Claro', 'Para imprimir'], ['dark', 'Escuro', 'Palco e tablet']] as const).map(([value, label, hint]) => (
                     <button
                       key={value}
                       type="button"
@@ -319,7 +316,7 @@ export default function ExportPdfSheet({ kind, data, onClose }: ExportPdfSheetPr
                     <span className={styles.optLabel}>Incluir acordes</span>
                     <span className={styles.optHint}>
                       {pad2(chordCount)} música{chordCount !== 1 ? 's' : ''} com acordes
-                      {(pdfData.meta.context ?? 'concert') === 'concert' && ' · no tom do concerto'}
+                      {(pdfData.meta.context ?? 'concert') === 'concert' && ', no tom do concerto'}
                     </span>
                   </span>
                 </button>
@@ -333,9 +330,9 @@ export default function ExportPdfSheet({ kind, data, onClose }: ExportPdfSheetPr
               <div className={styles.readyText}>
                 <div className={styles.fileName}>{result.file.name}</div>
                 <div className={styles.fileMeta}>
-                  {pad2(result.pages)} pág. · {fmtSize(result.file.size)}
-                  {isRep && ` · ${prefs.theme === 'dark' ? 'Escuro' : 'Claro'} · ${SIZES.find(s => s.value === prefs.size)?.label}`}
-                  {listHasNotes && prefs.titlesOnly && ' · Só títulos'}
+                  {result.pages} pág., {fmtSize(result.file.size)}
+                  {isRep && `, ${prefs.theme === 'dark' ? 'escuro' : 'claro'}, ${SIZES.find(s => s.value === prefs.size)?.label}`}
+                  {listHasNotes && prefs.titlesOnly && ', só títulos'}
                 </div>
               </div>
             </div>
@@ -384,7 +381,7 @@ export default function ExportPdfSheet({ kind, data, onClose }: ExportPdfSheetPr
             )}
             {listHasNotes && (
               <button type="button" className={styles.linkBtn} onClick={toggleTitlesOnly}>
-                {prefs.titlesOnly ? 'Incluir intro e notas' : 'Só títulos · letra maior'}
+                {prefs.titlesOnly ? 'Incluir intro e notas' : 'Só títulos, letra maior'}
               </button>
             )}
           </footer>
