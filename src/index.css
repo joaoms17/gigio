@@ -161,11 +161,6 @@ body { font-variant-numeric: tabular-nums; }
   outline-offset: 2px;
 }
 
-/* Page enter animation */
-@keyframes pageIn {
-  from { opacity: 0; transform: translateY(6px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
 
 /* Modal/sheet enter */
 @keyframes sheetIn {
@@ -303,7 +298,7 @@ button:active:not(:disabled),
   mask-size: 100% 250%;
   -webkit-mask-position: 0 0;
   mask-position: 0 0;
-  animation: maskSweep 0.4s var(--ease-out) both;
+  animation: maskSweep 0.32s var(--ease-out) both;
 }
 @keyframes maskSweep {
   from { -webkit-mask-position: 0 100%; mask-position: 0 100%; }

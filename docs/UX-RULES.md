@@ -45,6 +45,10 @@ Regras do dono do projeto para todo o trabalho de interface. Cada regra tem ao l
 - **Encenar o foco:** uma coisa principal por ecrã e o resto recua (por exemplo, "Iniciar concerto" no concerto).
 - **Lei de Fitts:** alvos importantes grandes e perto do dedo; os alvos de toque têm pelo menos 44px.
 - **Lei de Hick:** menos opções por ecrã. No concerto, os PDFs e o Duplicar ficam num só botão, "Exportar".
-- **Limiar de Doherty:** feedback em menos de 400ms. Há skeletons ao carregar, e as remoções saem logo da lista, sem esperar pelo servidor.
+- **Limiar de Doherty:** feedback em menos de 400ms; se demorar mais, mostra-se um skeleton ou um estado de carregamento. As páginas carregam com skeleton, os botões dizem "A gerar…"/"A guardar…", e as remoções saem logo da lista, sem esperar pelo servidor.
 
-Tudo respeita a opção "reduzir movimento" do sistema.
+## Regra geral
+
+- Cada animação tem de ter um propósito: mostrar de onde vem, para onde vai, ou confirmar uma ação. Se for só decoração, sai. Por isso já não há a animação de entrada das páginas.
+- No palco, as que ficam são sinais: o metrónomo, a faixa da 1.ª linha à espera de começar, a linha e o ▶ em pausa, o "estamos aqui" ao tocar numa linha e o aviso do ajuste da sync.
+- As animações são curtas (até ~500ms) e discretas, e respeitam `prefers-reduced-motion`.

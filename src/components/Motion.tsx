@@ -14,7 +14,7 @@ export function CountUp({ value, format, className }: { value: number; format?: 
     if (from === value || reducedMotion()) { fromRef.current = value; setShown(value); return }
     cancelAnimationFrame(rafRef.current)
     const start = performance.now()
-    const dur = Math.min(700, 280 + Math.abs(value - from) * 12)
+    const dur = Math.min(500, 240 + Math.abs(value - from) * 10)
     const step = (t: number) => {
       const k = Math.min(1, (t - start) / dur)
       const e = 1 - Math.pow(1 - k, 3)

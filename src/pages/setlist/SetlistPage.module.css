@@ -9,7 +9,6 @@
   max-width: 1040px;
   margin: 0 auto;
   padding: 28px 28px 48px;
-  animation: pageIn 0.25s ease-out;
 }
 @media (max-width: 640px) { .page { padding: 16px 16px 32px; } }
 /* Duas colunas a partir de 1024px — a página alarga para acomodar o painel */

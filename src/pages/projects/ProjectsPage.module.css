@@ -10,7 +10,6 @@
   display: flex;
   flex-direction: column;
   gap: 32px;
-  animation: pageIn 0.25s ease both;
 }
 
 .sep { color: var(--text3); }

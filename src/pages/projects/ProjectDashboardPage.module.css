@@ -10,7 +10,6 @@
   display: flex;
   flex-direction: column;
   gap: 24px;
-  animation: pageIn 0.25s ease both;
 }
 
 .visuallyHidden {
