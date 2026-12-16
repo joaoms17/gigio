@@ -26,7 +26,8 @@ import { getPendingOrder, loadConcert, onOfflineChange, patchConcert, setPending
 import { fetchConcert, markCopiesStale, sendOrder } from '../../lib/offline/sync'
 import { autoSyncSong } from '../../lib/autoSync'
 import type { Setlist, SetlistSong, Song } from '../../types'
-import { CountUp, useRubberBand } from '../../lib/motion'
+import { useRubberBand } from '../../lib/motion'
+import { CountUp } from '../../components/Motion'
 import { isSongHidden } from '../../lib/pendingDeletes'
 import styles from './SetlistPage.module.css'
 import { mapLegacyProjectColor } from '../../lib/projectColor'
@@ -1069,7 +1070,7 @@ export default function SetlistPage() {
               {songs.some(r => r.song && !r.song.has_sync) && (
                 <button className={`${styles.toolBtn} ${readOnly ? styles.isOff : ''}`} onClick={syncMissing} disabled={!!autoSync} aria-disabled={readOnly || undefined} title="Procurar no LRCLIB a sincronização das músicas sem sync">
                   <Ico size={16}>{P.sync}</Ico>
-                  <span className={styles.toolLabel}>{autoSync ? `${autoSync.done}/${autoSync.total}` : 'Sync'} <span className={styles.toolTag}>{autoSync ? 'A procurar' : 'Em falta'}</span></span>
+                  <span className={styles.toolLabel}>{autoSync ? `${autoSync.done}/${autoSync.total}` : 'Sync'} <span className={styles.toolTag}>{autoSync ? 'a procurar' : 'em falta'}</span></span>
                 </button>
               )}
             </div>

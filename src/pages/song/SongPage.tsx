@@ -21,7 +21,8 @@ import { runQuery } from '../../lib/offline/net'
 import { patchSongInCopies } from '../../lib/offline/store'
 import { markCopiesStale } from '../../lib/offline/sync'
 import type { Song } from '../../types'
-import { useSlidingIndicator, CountUp, IconSwap } from '../../lib/motion'
+import { useSlidingIndicator } from '../../lib/motion'
+import { CountUp, IconSwap } from '../../components/Motion'
 import styles from './SongPage.module.css'
 
 /* Cores da caneta — são DADOS (ficam gravadas em cada traço), não tokens

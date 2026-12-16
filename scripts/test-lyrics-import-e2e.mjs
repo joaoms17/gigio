@@ -152,10 +152,10 @@ for (const [vname, viewport] of Object.entries(VIEWS)) {
   await page.screenshot({ path: path.join(OUT, `revisao-letras--${vname}.png`), fullPage: true })
 
   // Seletor de uma música com letra
-  await page.getByRole('button', { name: /^01 · Maré de Setembro/ }).click()
+  await page.getByRole('button', { name: /^1\. Maré de Setembro/ }).click()
   await page.waitForSelector('[role=dialog] pre')
   const pickerText = await page.locator('[role=dialog]').last().innerText()
-  ok(/Criar nova com esta letra/.test(pickerText) && !/Online · LRCLIB/.test(pickerText), `L1 ${vname}: seletor sem pesquisa online, com "Criar nova com esta letra"`)
+  ok(/Criar nova com esta letra/.test(pickerText) && !/Online: LRCLIB/.test(pickerText), `L1 ${vname}: seletor sem pesquisa online, com "Criar nova com esta letra"`)
   await page.screenshot({ path: path.join(OUT, `seletor-letra--${vname}.png`) })
   await page.getByRole('button', { name: 'Feito' }).click()
 

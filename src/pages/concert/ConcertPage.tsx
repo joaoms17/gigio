@@ -18,7 +18,7 @@ import { useToast } from '../../components/Toast'
 import { parseRgb, withAlpha, toneOfBg } from '../../components/LyricsView'
 import { segmentStyle, stripLyricsFormat } from '../../lib/lyricsFormat'
 import type { SetlistSong, Song, ConcertTheme, LyricLine } from '../../types'
-import { IconSwap } from '../../lib/motion'
+import { IconSwap } from '../../components/Motion'
 import styles from './ConcertPage.module.css'
 import { DEFAULT_CONCERT_THEME, normalizeConcertTheme } from '../../lib/concertTheme'
 import {

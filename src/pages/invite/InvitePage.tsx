@@ -19,7 +19,7 @@ import {
   savePendingInvite,
 } from '../../lib/invites'
 import { mapLegacyProjectColor } from '../../lib/projectColor'
-import { IconSwap } from '../../lib/motion'
+import { IconSwap } from '../../components/Motion'
 import styles from './InvitePage.module.css'
 import Wordmark from '../../components/Wordmark'
 

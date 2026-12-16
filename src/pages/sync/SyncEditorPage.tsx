@@ -10,7 +10,7 @@ import { matchExternalSync, restoreSyncTimes, stageLyricsText } from '../../lib/
 import SyncSearchModal from './SyncSearchModal'
 import { patchSongInCopies } from '../../lib/offline/store'
 import { markCopiesStale } from '../../lib/offline/sync'
-import { IconSwap } from '../../lib/motion'
+import { IconSwap } from '../../components/Motion'
 import styles from './SyncEditorPage.module.css'
 
 function msToStr(ms: number): string {
