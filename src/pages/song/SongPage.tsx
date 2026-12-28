@@ -4,6 +4,7 @@ import Breadcrumbs from '../../components/Breadcrumbs'
 import LyricsView from '../../components/LyricsView'
 import LyricsFormatEditor from '../../components/LyricsFormatEditor'
 import { stripLyricsFormat } from '../../lib/lyricsFormat'
+import { syncLinesToLyrics } from '../../lib/lyricsTiming'
 import AnnotationLayer, { type AnnotationHandle, type AnnTool } from '../../components/AnnotationLayer'
 import { useConfirm } from '../../components/ConfirmDialog'
 import { useToast } from '../../components/Toast'
@@ -20,7 +21,7 @@ import { useOnline } from '../../hooks/useNetworkStatus'
 import { runQuery } from '../../lib/offline/net'
 import { patchSongInCopies } from '../../lib/offline/store'
 import { markCopiesStale } from '../../lib/offline/sync'
-import type { Song } from '../../types'
+import type { LyricLine, Song } from '../../types'
 import { useSlidingIndicator } from '../../lib/motion'
 import { CountUp, IconSwap } from '../../components/Motion'
 import styles from './SongPage.module.css'
@@ -419,6 +420,23 @@ export default function SongPage() {
     setTags(s.tags ?? [])
     setNotes(s.notes ?? '')
     setLoading(false)
+    // Música só com sync (veio do LRCLIB sem letra simples): a letra passa a
+    // ser a da sync — o palco já a mostrava, o Editar ficava vazio
+    if (s.has_sync && !stripLyricsFormat(s.edited_lyrics ?? s.lyrics ?? '').trim()) fillLyricsFromSync(s)
+  }
+
+  async function fillLyricsFromSync(s: Song) {
+    const { data } = await runQuery(supabase.from('lyric_syncs').select('lines').eq('song_id', s.id).maybeSingle(), 10000)
+    const text = syncLinesToLyrics(((data as { lines?: LyricLine[] } | null)?.lines ?? null))
+    if (!text || !mountedRef.current || isDirtyRef.current) return
+    const patch = { lyrics: text, original_lyrics: text, edited_lyrics: text }
+    setLyrics(text)
+    setMode('ensaio')
+    setSong(prev => (prev && prev.id === s.id ? { ...prev, ...patch } : prev))
+    const { data: saved, error } = await supabase.from('songs').update(patch).eq('id', s.id).select('updated_at').maybeSingle()
+    if (error) return
+    if (saved?.updated_at) baseUpdatedAtRef.current = saved.updated_at
+    if (user) patchSongInCopies(user.id, s.id, { song: patch }).catch(() => {})
   }
 
   const scheduleSave = useCallback(() => {
@@ -792,7 +810,7 @@ export default function SongPage() {
             <button
               type="button"
               className={styles.secondaryBtn}
-              onClick={() => navigate(`/songs/${id}/sync${projectId ? `?project=${projectId}` : ''}`)}
+              onClick={() => navigate(`/songs/${id}/sync${searchParams.toString() ? `?${searchParams.toString()}` : ''}`)}
               title="Editor de sincronização de letra"
               aria-label="Sincronizar: abrir editor de sincronização de letra"
             >

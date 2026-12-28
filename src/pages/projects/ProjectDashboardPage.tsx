@@ -27,6 +27,7 @@ import { useOnline } from '../../hooks/useNetworkStatus'
 import { useSlidingIndicator } from '../../lib/motion'
 import { CountUp, IconSwap } from '../../components/Motion'
 import { isSongHidden } from '../../lib/pendingDeletes'
+import { rememberScroll, restoreScroll } from '../../lib/scrollMemory'
 import styles from './ProjectDashboardPage.module.css'
 import { mapLegacyProjectColor } from '../../lib/projectColor'
 import {
@@ -385,6 +386,17 @@ export default function ProjectDashboardPage() {
   const [songs, setSongs] = useState<SongCard[]>([])
   const [invites, setInvites] = useState<ProjectInvite[]>([])
   const [loading, setLoading] = useState(true)
+  // Volta de uma música do repertório: repõe o scroll e mostra a linha
+  const restoredRef = useRef(false)
+  useEffect(() => {
+    if (restoredRef.current || loading || !projectId || songs.length === 0) return
+    if (!document.querySelector('[data-song-row]')) return
+    restoredRef.current = true
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      restoreScroll(`project:${projectId}`, null,
+        sid => document.querySelector<HTMLElement>(`[data-song-row="${window.CSS.escape(sid)}"]`))
+    }))
+  })
   const [error, setError] = useState<string | null>(null)
   const [isOffline, setIsOffline] = useState(false)
   const online = useOnline()
@@ -1355,10 +1367,14 @@ export default function ProjectDashboardPage() {
                   <div className={styles.panel}>
                     {visibleSongs.map((s, i) => {
                       const plays = songPlayCounts[s.id] ?? 0
-                      const open = () => navigate(`/songs/${s.id}?project=${project.id}`)
+                      const open = () => {
+                        rememberScroll(`project:${project.id}`, { item: s.id })
+                        navigate(`/songs/${s.id}?project=${project.id}`)
+                      }
                       return (
                         <div
                           key={s.id}
+                          data-song-row={s.id}
                           className={`${styles.songRow} ${canEdit ? styles.songRowEditable : ''}`}
                           role="button"
                           tabIndex={0}

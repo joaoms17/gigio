@@ -2,6 +2,7 @@
    Criação de músicas no repertório — helper partilhado
    (importação de setlists, criação de concertos, pesquisa).
 ═══════════════════════════════════════════════════════════════ */
+import { syncLinesToLyrics } from './lyricsTiming'
 import { supabase } from './supabase'
 import { getLrclibLyrics } from './lrclib'
 import { getLyricsOvh } from './lyricsovh'
@@ -60,8 +61,9 @@ export async function createSongFromResult(
   } catch {
     fetched = { lyrics: '', lines: null, provider: result.source === 'lrclib' ? 'lrclib' : 'lyricsovh' }
   }
-  const lyrics = (fetched.lyrics ?? '').trim()
   const lines = fetched.lines?.length ? fetched.lines : null
+  // Só com a versão sincronizada (LRCLIB sem plainLyrics): a letra vem da sync
+  const lyrics = (fetched.lyrics ?? '').trim() || syncLinesToLyrics(lines)
   const { data: song, error } = await supabase.from('songs').insert({
     ...baseRow(owner),
     title: result.title,

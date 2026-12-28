@@ -174,7 +174,20 @@ export function stageLyricsText(
 ): string {
   const text = written ?? ''
   if (stripLyricsFormat(text).trim() !== '' || !syncLines || syncLines.length === 0) return text
-  return syncLines.map(e => (e?.text ?? '').replace(/\s+$/, '')).join('\n')
+  return syncLinesToLyrics(syncLines)
+}
+
+/**
+ * A letra escrita a partir das linhas da sync (uma linha da sync = uma linha
+ * da letra, as vazias incluídas): o mesmo texto que o palco mostra quando a
+ * música só tem sync. Usado para gravar a letra de músicas que vieram do
+ * LRCLIB só com a versão sincronizada — senão o palco tinha letra e o
+ * Editar não.
+ */
+export function syncLinesToLyrics(syncLines: readonly Pick<SyncEntry, 'text'>[] | null | undefined): string {
+  if (!syncLines?.length) return ''
+  const text = syncLines.map(e => (e?.text ?? '').replace(/\s+$/, '')).join('\n')
+  return text.trim() ? text : ''
 }
 
 /** Minúsculas, sem acentos, sem pontuação, espaços colapsados */
