@@ -4,7 +4,7 @@
 ═══════════════════════════════════════════════════════════════ */
 import { supabase } from './supabase'
 import { searchLrclib, getLrclibLyrics } from './lrclib'
-import { matchExternalSync, normalizeLyric } from './lyricsTiming'
+import { matchExternalSync, normalizeLyric, syncLinesToLyrics } from './lyricsTiming'
 import { stripLyricsFormat } from './lyricsFormat'
 import { patchSongInCopies } from './offline/store'
 import type { LyricLine, Song } from '../types'
@@ -48,9 +48,15 @@ export async function autoSyncSong(
     const { error: syncErr } = await supabase.from('lyric_syncs')
       .upsert({ song_id: song.id, lines: chosen }, { onConflict: 'song_id' })
     if (syncErr) return 'error'
-    const { error: flagErr } = await supabase.from('songs').update({ has_sync: true }).eq('id', song.id)
+    // Sem letra escrita: a letra passa a ser a da sync (o Editar e o palco
+    // mostram o mesmo texto, e a sync casa linha a linha)
+    const fromSync = !written ? syncLinesToLyrics(chosen) : ''
+    const patch = fromSync
+      ? { has_sync: true, lyrics: fromSync, original_lyrics: fromSync, edited_lyrics: fromSync }
+      : { has_sync: true }
+    const { error: flagErr } = await supabase.from('songs').update(patch).eq('id', song.id)
     if (flagErr) return 'error'
-    patchSongInCopies(userId, song.id, { song: { has_sync: true }, syncLines: chosen }).catch(() => {})
+    patchSongInCopies(userId, song.id, { song: patch, syncLines: chosen }).catch(() => {})
     return 'synced'
   } catch {
     return 'error'

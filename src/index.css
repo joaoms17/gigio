@@ -335,3 +335,11 @@ button:active:not(:disabled),
   .slide-ind--ready, .hover-label, [data-rb="spring"] > * { transition: none; }
   .icon-swap__in, .icon-swap__out, .pulse-confirm, .mask-reveal, .step-fwd, .step-back, .item-leave { animation: none; }
 }
+
+/* Voltar a uma lista: a linha de onde se saiu pisca uma vez ("estás aqui") */
+[data-return-flash] { animation: returnFlash 0.9s var(--ease-out); }
+@keyframes returnFlash {
+  0%, 30% { background-color: var(--accent-soft); }
+  100%    { background-color: transparent; }
+}
+@media (prefers-reduced-motion: reduce) { [data-return-flash] { animation: none; } }

@@ -29,6 +29,7 @@ import type { Setlist, SetlistSong, Song } from '../../types'
 import { useRubberBand } from '../../lib/motion'
 import { CountUp } from '../../components/Motion'
 import { isSongHidden } from '../../lib/pendingDeletes'
+import { peekScrollItem, rememberScroll, restoreScroll } from '../../lib/scrollMemory'
 import styles from './SetlistPage.module.css'
 import { mapLegacyProjectColor } from '../../lib/projectColor'
 
@@ -98,7 +99,7 @@ const P = {
 function SortableSongRow({ ss, index, last, selected, leaving, readOnly, onSelect, onEdit, onRemove, onOverrides, onLocked }: {
   ss: Row; index: number; last: boolean; selected: boolean; leaving?: boolean; readOnly: boolean
   onSelect: (ss: Row) => void
-  onEdit: (songId: string) => void; onRemove: (id: string) => void
+  onEdit: (songId: string, rowId: string) => void; onRemove: (id: string) => void
   onOverrides: (ss: Row) => void
   /** Sem rede: o toque numa ação apagada diz porquê */
   onLocked: (what: string) => void
@@ -110,7 +111,7 @@ function SortableSongRow({ ss, index, last, selected, leaving, readOnly, onSelec
   const openOv = (e: MouseEvent) => { e.stopPropagation(); onOverrides(ss) }
   // Linha = editar a música (letra). ⓘ = detalhes neste concerto (tom, notas, intro/final); no ecrã largo
   // também seleciona a música para a pré-visualização do painel direito.
-  const onRowClick = () => onEdit(ss.song_id)
+  const onRowClick = () => onEdit(ss.song_id, ss.id)
   const openDetails = (e: MouseEvent) => {
     e.stopPropagation()
     if (window.matchMedia('(min-width: 1024px)').matches) onSelect(ss)
@@ -121,6 +122,7 @@ function SortableSongRow({ ss, index, last, selected, leaving, readOnly, onSelec
     <div
       ref={setNodeRef}
       style={style}
+      data-row-id={ss.id}
       className={`${styles.songRow} ${last ? styles.songRowLast : ''} ${isDragging ? styles.dragging : ''} ${selected ? styles.songRowSelected : ''} ${leaving ? 'item-leave' : ''}`}
       onClick={onRowClick}
     >
@@ -241,6 +243,19 @@ export default function SetlistPage() {
   const [leavingRows, setLeavingRows] = useState<Set<string>>(() => new Set())
   const [exportMenu, setExportMenu] = useState(false)
   const rowsRubberRef = useRubberBand<HTMLDivElement>()
+  // A lista que rola (≥768px): para guardar/repor o sítio ao abrir uma música
+  const rowsElRef = useRef<HTMLDivElement | null>(null)
+  const rowsRef = useCallback((el: HTMLDivElement | null) => {
+    rowsElRef.current = el
+    rowsRubberRef(el)
+  }, [rowsRubberRef])
+  const scrollKey = `setlist:${id}`
+  /** Guarda onde se está na lista (e a linha tocada) antes de sair dela */
+  const leaveTo = (to: string, rowId?: string) => {
+    rememberScroll(scrollKey, { item: rowId, inner: rowsElRef.current })
+    navigate(to)
+  }
+  const restoredRef = useRef(false)
   const [library, setLibrary] = useState<Song[]>([])
   const [librarySearch, setLibrarySearch] = useState('')
   const [libSelection, setLibSelection] = useState<Set<string>>(new Set())
@@ -288,6 +303,18 @@ export default function SetlistPage() {
   // Painel direito (≥1024px): música selecionada para pré-visualização.
   // Derivado com fallback para a primeira música — sobrevive a remoções/reordenações.
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  // Volta de uma música (ou do palco): repõe o scroll e mostra a linha de onde se saiu
+  useEffect(() => {
+    if (restoredRef.current || songs.length === 0) return
+    restoredRef.current = true
+    // No ecrã largo, a música de onde se saiu fica também no painel ao lado
+    const item = peekScrollItem(scrollKey)
+    if (item && window.matchMedia('(min-width: 1024px)').matches) setSelectedId(item)
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      restoreScroll(scrollKey, rowsElRef.current,
+        rid => document.querySelector<HTMLElement>(`[data-row-id="${window.CSS.escape(rid)}"]`))
+    }))
+  }, [songs.length, scrollKey])
 
   // Per-setlist song overrides modal
   const [overrideRow, setOverrideRow] = useState<Row | null>(null)
@@ -615,8 +642,9 @@ export default function SetlistPage() {
     if (!overrideRow || ovSaving) return
     if (blocked('Editar a música precisa de rede')) return
     const songId = overrideRow.song_id
+    const rowId = overrideRow.id
     if (!await saveOverrides()) return
-    navigate(`/songs/${songId}?setlist=${id}`)
+    leaveTo(`/songs/${songId}?setlist=${id}`, rowId)
   }
 
   // ≥1024px: só a lista faz scroll — as duas colunas ocupam o ecrã abaixo
@@ -658,7 +686,7 @@ export default function SetlistPage() {
   /** Abre o palco já nesta linha (funciona sem rede: o palco usa a cópia guardada) */
   async function openConcertAt(row: Row) {
     if (overrideRow && !readOnly && !await saveOverrides()) return
-    navigate(`/setlist/${id}/concert?row=${row.id}`)
+    leaveTo(`/setlist/${id}/concert?row=${row.id}`, row.id)
   }
 
   async function removeSong(ssId: string) {
@@ -1118,7 +1146,7 @@ export default function SetlistPage() {
                 </button>
               </div>
             ) : (
-              <div ref={rowsRubberRef} className={`${styles.rows} ${editMode ? styles.rowsEdit : ''}`}>
+              <div ref={rowsRef} className={`${styles.rows} ${editMode ? styles.rowsEdit : ''}`}>
                 <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
                   <SortableContext items={songs.map(s => s.id)} strategy={verticalListSortingStrategy}>
                     {songs.map((ss, i) => (
@@ -1131,7 +1159,7 @@ export default function SetlistPage() {
                         leaving={leavingRows.has(ss.id)}
                         readOnly={readOnly}
                         onSelect={row => setSelectedId(row.id)}
-                        onEdit={songId => { if (!blocked('Editar a música precisa de rede')) navigate(`/songs/${songId}?setlist=${id}`) }}
+                        onEdit={(songId, rowId) => { if (!blocked('Editar a música precisa de rede')) leaveTo(`/songs/${songId}?setlist=${id}`, rowId) }}
                         onRemove={removeSong}
                         onOverrides={openOverrides}
                         onLocked={what => blocked(what)}
@@ -1182,7 +1210,7 @@ export default function SetlistPage() {
                     {/* Sem rede: apagado como o ✎ da linha (a página da música precisa de rede) */}
                     <button
                       className={`${styles.secondaryBtn} ${readOnly ? styles.isOff : ''}`}
-                      onClick={() => { if (!blocked('Editar a letra precisa de rede')) navigate(`/songs/${selectedRow.song_id}?setlist=${id}`) }}
+                      onClick={() => { if (!blocked('Editar a letra precisa de rede')) leaveTo(`/songs/${selectedRow.song_id}?setlist=${id}`, selectedRow.id) }}
                       aria-disabled={readOnly || undefined}
                     ><Ico size={16}>{P.pencil}</Ico>Editar letra</button>
                     <button
@@ -1206,7 +1234,7 @@ export default function SetlistPage() {
                     <p className={styles.emptyText}>Esta música ainda não tem letra.</p>
                     <button
                       className={`${styles.secondaryBtn} ${readOnly ? styles.isOff : ''}`}
-                      onClick={() => { if (!blocked('Acrescentar a letra precisa de rede')) navigate(`/songs/${selectedRow.song_id}?setlist=${id}`) }}
+                      onClick={() => { if (!blocked('Acrescentar a letra precisa de rede')) leaveTo(`/songs/${selectedRow.song_id}?setlist=${id}`, selectedRow.id) }}
                       aria-disabled={readOnly || undefined}
                     ><Ico size={16} sw={2.2}>{P.plus}</Ico>Adicionar letra</button>
                   </div>

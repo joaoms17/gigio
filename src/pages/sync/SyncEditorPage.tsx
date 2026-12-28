@@ -214,6 +214,8 @@ export default function SyncEditorPage() {
   const cursorRef = useRef(0)
 
   // Keep refs in sync for use inside callbacks without stale closure
+  // A música já tinha letra escrita? (senão, gravar a sync grava também a letra)
+  const hadWrittenRef = useRef(true)
   useEffect(() => { linesRef.current = lines }, [lines])
   useEffect(() => { cursorRef.current = cursor }, [cursor])
 
@@ -225,6 +227,7 @@ export default function SyncEditorPage() {
         setSong({ title: data.title, artist: data.artist })
         // A letra em uso (a editada, se houver) — a mesma que o palco desenha
         const written: string = stripLyricsFormat(data.edited_lyrics ?? data.lyrics ?? '')
+        hadWrittenRef.current = written.trim() !== ''
         supabase.from('lyric_syncs').select('lines').eq('song_id', id).maybeSingle()
           .then(({ data: sync }) => {
             const existing = (sync?.lines ?? []) as LyricLine[]
@@ -339,9 +342,15 @@ export default function SyncEditorPage() {
       toast('Erro ao guardar a sincronização: ' + syncError.message, { type: 'error' })
       return
     }
+    // Sem letra escrita (as linhas vieram da sync online): a letra passa a ser
+    // a do editor — senão o palco tinha letra e a página da música não
+    const fill = !hadWrittenRef.current ? lines.map(l => l.text).join('\n').trim() : ''
+    const songPatch = fill
+      ? { has_sync: syncLines.length > 0, lyrics: fill, original_lyrics: fill, edited_lyrics: fill }
+      : { has_sync: syncLines.length > 0 }
     const { error: songError } = await supabase
       .from('songs')
-      .update({ has_sync: syncLines.length > 0 })
+      .update(songPatch)
       .eq('id', id)
     setSaving(false)
     if (songError) {
@@ -349,7 +358,8 @@ export default function SyncEditorPage() {
       return
     }
     // Os concertos guardados neste aparelho com esta música ficam com a sincronização nova
-    patchSongInCopies(user.id, id, { song: { has_sync: syncLines.length > 0 }, syncLines: syncLines.length ? syncLines : null }).catch(() => {})
+    if (fill) hadWrittenRef.current = true
+    patchSongInCopies(user.id, id, { song: songPatch, syncLines: syncLines.length ? syncLines : null }).catch(() => {})
     markCopiesStale(user.id)
     setDirty(false)
     setSavedOk(true)
@@ -407,9 +417,10 @@ export default function SyncEditorPage() {
   }
 
   const tapped = lines.filter(l => l.time_ms !== null).length
-  const backTo = searchParams.get('project')
-    ? `/songs/${id}?project=${searchParams.get('project')}`
-    : `/songs/${id}`
+  // Volta à música com o mesmo caminho (?setlist / ?project): o "voltar" dela
+  // leva depois ao concerto ou ao projeto de onde se veio, não ao Repertório
+  const backQs = searchParams.toString()
+  const backTo = `/songs/${id}${backQs ? `?${backQs}` : ''}`
 
   const progressPct = audioDur > 0 ? Math.min(100, (currentTime / audioDur) * 100) : 0
 

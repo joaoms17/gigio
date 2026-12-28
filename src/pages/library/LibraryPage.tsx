@@ -14,6 +14,7 @@ import type { Song } from '../../types'
 import { useFlipList, useRubberBand } from '../../lib/motion'
 import { CountUp, IconSwap } from '../../components/Motion'
 import { useHiddenSongs } from '../../lib/pendingDeletes'
+import { rememberScroll, restoreScroll } from '../../lib/scrollMemory'
 import styles from './LibraryPage.module.css'
 
 type FilterChip = 'all' | 'sync' | 'edited'
@@ -276,11 +277,27 @@ export default function LibraryPage() {
   // Ordenar / filtrar: cada linha desliza até à nova posição
   const flipRef = useFlipList<HTMLDivElement>([filtered.map(s => s.id).join('|')])
   const rubberRef = useRubberBand<HTMLDivElement>()
+  const listElRef = useRef<HTMLDivElement | null>(null)
   const listRef = useCallback((el: HTMLDivElement | null) => {
+    listElRef.current = el
     rowsRef(el)
     flipRef.current = el
     rubberRef(el)
   }, [rowsRef, flipRef, rubberRef])
+  // Abrir uma música guarda o sítio na lista; ao voltar, repõe-se
+  const openSong = (songId: string) => {
+    rememberScroll('library', { item: songId, inner: listElRef.current })
+    navigate(`/songs/${songId}`)
+  }
+  const restoredRef = useRef(false)
+  useEffect(() => {
+    if (restoredRef.current || loading || filtered.length === 0) return
+    restoredRef.current = true
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      restoreScroll('library', listElRef.current,
+        sid => document.querySelector<HTMLElement>(`[data-flip-key="${window.CSS.escape(sid)}"]`))
+    }))
+  }, [loading, filtered.length])
 
   const allFilteredSelected = filtered.length > 0 && filtered.every(s => selection.has(s.id))
   const hasFilters = !!search || chip !== 'all' || !!tagFilter
@@ -506,14 +523,14 @@ export default function LibraryPage() {
                   aria-pressed={selecting ? isSelected : undefined}
                   onClick={() => {
                     if (suppressClickRef.current) { suppressClickRef.current = false; return }
-                    selecting ? toggleSelect(song.id) : navigate(`/songs/${song.id}`)
+                    selecting ? toggleSelect(song.id) : openSong(song.id)
                   }}
                   onPointerDown={e => pressStart(e, song)}
                   onPointerMove={pressMove}
                   onPointerUp={pressEnd}
                   onPointerCancel={pressEnd}
                   onContextMenu={e => { if (!selecting) { e.preventDefault(); pressEnd(); openMenu(song) } }}
-                  onKeyDown={e => { if (e.key === 'Enter') { selecting ? toggleSelect(song.id) : navigate(`/songs/${song.id}`) } }}
+                  onKeyDown={e => { if (e.key === 'Enter') { selecting ? toggleSelect(song.id) : openSong(song.id) } }}
                 >
                   {selecting && (
                     <span className={styles.checkCell}>
