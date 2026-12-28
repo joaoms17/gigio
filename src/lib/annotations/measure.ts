@@ -87,6 +87,35 @@ function backgroundOf(el: Element | null): string | null {
   return null
 }
 
+/**
+ * Diferença entre o referencial das caixas de um Range e o das caixas de um
+ * elemento, medida num ponto sem texto posto dentro de `base`. Num browser
+ * normal é 0. No Safari do iPad com a página ampliada (zoom de 2 dedos), as
+ * duas vêm desencontradas: misturá-las (a origem pelo elemento, as letras
+ * pelo Range) prendia os traços desenhados com zoom às letras erradas — ao
+ * mudar de modo e voltar, ficavam desformatados.
+ */
+function rangeOffset(base: HTMLElement, range: Range): { dx: number; dy: number } {
+  const probe = document.createElement('span')
+  probe.setAttribute('aria-hidden', 'true')
+  probe.style.cssText = 'position:absolute;left:0;top:0;width:1px;height:1px;visibility:hidden;pointer-events:none'
+  try {
+    base.appendChild(probe)
+    const e = probe.getBoundingClientRect()
+    range.selectNode(probe)
+    const r = range.getBoundingClientRect()
+    if (!(r.width > 0 || r.height > 0)) return { dx: 0, dy: 0 }
+    return { dx: r.left - e.left, dy: r.top - e.top }
+  } catch {
+    return { dx: 0, dy: 0 }
+  } finally {
+    probe.remove()
+  }
+}
+
+const inRangeSpace = (r: DOMRect, d: { dx: number; dy: number }) =>
+  new DOMRect(r.left + d.dx, r.top + d.dy, r.width, r.height)
+
 function shifted(b: Box | null, ox: number, oy: number): Box | null {
   return b ? { left: b.left - ox, top: b.top - oy, right: b.right - ox, bottom: b.bottom - oy } : null
 }
@@ -98,16 +127,19 @@ function shifted(b: Box | null, ox: number, oy: number): Box | null {
  */
 export function measureLayout(container: HTMLElement | null, base: HTMLElement | null): MeasuredLayout | null {
   if (!container || !base || !container.isConnected || !base.isConnected) return null
-  const baseRect = base.getBoundingClientRect()
+  const range = document.createRange()
+  // As caixas dos elementos passam para o referencial das letras (Range):
+  // tudo medido no mesmo, também com a página ampliada (ver rangeOffset)
+  const d = rangeOffset(base, range)
+  const baseRect = inRangeSpace(base.getBoundingClientRect(), d)
   const ox = baseRect.left
   const oy = baseRect.top
-  const cRect = container.getBoundingClientRect()
+  const cRect = inRangeSpace(container.getBoundingClientRect(), d)
   const els = container.querySelectorAll<HTMLElement>('[data-ln]')
   // O bloco da letra é o pai das linhas (a raiz do LyricsView): o texto centra-se nele
   const block = els.length ? els[0].parentElement ?? container : container
-  const bRect = block === container ? cRect : block.getBoundingClientRect()
+  const bRect = block === container ? cRect : inRangeSpace(block.getBoundingClientRect(), d)
 
-  const range = document.createRange()
   const nodes = new Map<number, LineText>()
   const texts = new Map<number, string>()
   const rowMap = new Map<number, Box[]>()
@@ -160,6 +192,33 @@ export function measureLayout(container: HTMLElement | null, base: HTMLElement |
   const rowH = new Map<number, number>()
   rowMap.forEach((rs, ln) => rowH.set(ln, Math.max(...rs.map(b => b.bottom - b.top))))
 
+  /**
+   * As caixas das letras medem-se só quando são precisas (mais tarde), e o
+   * referencial do Range pode ter mudado entretanto (a página ampliada no
+   * iPad). Por isso cada letra conta-se a partir da row da SUA linha medida
+   * no mesmo instante, e assenta na row guardada nesta medição.
+   */
+  function anchoredToRow(ln: number, node: LineText, raw: Box | null): Box | null {
+    const stored = rowMap.get(ln)
+    if (!raw || !stored) return null
+    const last = node.nodes[node.nodes.length - 1]
+    const lr = document.createRange()
+    lr.setStart(node.nodes[0], 0)
+    lr.setEnd(last, last.data.length)
+    const now = mergeRowRects(lr.getClientRects())
+    if (now.length !== stored.length) return null
+    const cy = (raw.top + raw.bottom) / 2
+    let i = 0
+    let best = Infinity
+    now.forEach((r, k) => {
+      const dist = cy < r.top ? r.top - cy : cy > r.bottom ? cy - r.bottom : 0
+      if (dist < best) { best = dist; i = k }
+    })
+    const dx = stored[i].left - now[i].left
+    const dy = stored[i].top - now[i].top
+    return { left: raw.left + dx, top: raw.top + dy, right: raw.right + dx, bottom: raw.bottom + dy }
+  }
+
   const chars = new Map<number, Map<number, Box | null>>()
   function charRect(ln: number, c: number): Box | null {
     const node = nodes.get(ln)
@@ -180,7 +239,8 @@ export function measureLayout(container: HTMLElement | null, base: HTMLElement |
       // na quebra) → a lista, e fica a mais larga
       const b = range.getBoundingClientRect()
       const one = b.width > 0 && b.height > 0 && b.height <= (rowH.get(ln) ?? 0) * 1.25 + 1
-      box = shifted(one ? b : pickCharRect(range.getClientRects()), ox, oy)
+      const raw = one ? b : pickCharRect(range.getClientRects())
+      box = anchoredToRow(ln, node, raw) ?? shifted(raw, ox, oy)
     } catch {
       // O nó mudou depois da medição (este retrato já vai ser substituído): sem caixa
     }
